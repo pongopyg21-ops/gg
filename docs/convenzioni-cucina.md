@@ -165,30 +165,16 @@
   **L'ordine delle schede e': Cucina, Appunti, GYM, TV, FAQ**
   (`test_l_ordine_delle_categorie_in_home` lo fissa). L'ordine e' dell'utente,
   non alfabetico.
-  La scheda **Cucina ha un'icona sua** (`static/icons/cucina.svg`): ora ГЁ il
-  **cappello da chef** (la toque, corona chiara e bordo ambra). Prima era il
-  logo dell'app, poi una pentola sul fuoco col vapore, e il cappello ГЁ stato
-  rimesso su richiesta dell'utente. **Il disegno ГЁ piatto e su fondo
-  trasparente**, come le emoji delle altre schede (Appunti, FAQ, TV, GYM):
-  la prima versione aveva un riquadro di fondo colorato a tutta tela, e
-  in mezzo ai simboli piatti sembrava il logo dell'app incollato sulla scheda вЂ”
-  quella era l'incoerenza. Il bordo del cappello (`#d9b877`) distingue il nuovo
-  dal vecchio, cosГ¬ un ritorno alla pentola non passa inosservato
-  (`test_la_cucina_ha_la_sua_icona`, che verifica anche l'assenza del riquadro di
-  fondo). Le altre schede tengono la loro emoji.
-  **Le emoji non sono a colori pieni: ognuna ricalca un colore della palette.**
-  Il colore di un'emoji non si cambia con `color` (non ГЁ testo): la si porta a
-  silhouette e la si tinge coi filtri CSS (`grayscale`+`brightness`, `sepia`+
-  `saturate`, `hue-rotate`). Le cinque tinte **restano nella palette «mare»** вЂ”
-  acqua (Cucina), sabbia (Appunti), argilla (FAQ), ardesia (TV), magenta (GYM)
-  - e la saturazione e' **smorzata** (`--emoji-sat` 1.4-4.0), come
-  i toni d'acqua e di terra del resto dell'app: un arcobaleno saturo (blu
-  elettrico, verde neon) stona con la palette. Prima le rotazioni erano quasi
-  uguali e sembravano tutte ocra; poi erano diventate tinte neon, fuori stile.
-  I gradi e le saturazioni non si leggono dalla ruota: la rotazione non ГЁ lineare
-  e la saturazione la sposta, quindi vanno scelti **misurando i pixel veri** in
-  Chromium (luminanza 0.7 di giorno, 0.85 di notte).
-  (`test_le_emoji_delle_schede_restano_nella_palette`.)
+  Ogni scheda ha la sua **icona a tratto**, presa dallo sprite in cima a
+  `index.html` (`<use href="#i-cucina"/>`, `#i-appunti`, `#i-gym`, `#i-tv`,
+  `#i-faq`) e stampata con `ico()`. Non ci sono più emoji né `static/icons/
+  cucina.svg`: un'emoji arriva a colori dal sistema, cambia da un telefono
+  all'altro e in una scala di grigi sarebbe l'unica macchia.
+  Il disegno è a tratto (`stroke="currentColor"`), quindi prende il colore del
+  testo e segue il tema senza filtri: niente più rotazioni di tinta per
+  riportare un'emoji dentro la palette, che era il giro che serviva prima.
+  `test_le_schede_della_home_usano_le_icone_dello_sprite` verifica che le cinque
+  schede richiamino lo sprite e che non ci sia nessun `<img>` di ripiego.
 - **Le notizie del giorno in home** (`renderHomeNotizie`). In fondo, sotto il
   calendario: solo i titoli con fonte e data, e В«Apri в†’В» che porta alla TV, dove
   stanno il sommario e l'elenco completo. Si riempie da `/api/notizie`, un

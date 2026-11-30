@@ -8,7 +8,7 @@ niente, serve **continuare**. Prima di tutto:
 1. Avvia: `./avvia.sh` (all'inizio di ogni conversazione il server **non** è
    attivo: il container viene ricreato, è normale). Avvia anche la sorveglianza,
    quindi non serve più lanciare `./sorveglia.sh` a parte.
-2. Test: `./avvia.sh test` → attesi **531 verdi**. Se non lo sono, fermati e dillo.
+2. Test: `./avvia.sh test` → attesi **534 verdi**. Se non lo sono, fermati e dillo.
 3. Il branch è **`main`** (definitivo; il vecchio `gg` è stato cancellato locale e
    remoto). Push: `./avvia.sh pubblica` (si autentica da solo: chiave SSH in
    `/workspace/ssh` o `GITHUB_TOKEN`).
@@ -581,21 +581,31 @@ Il layout sotto i 560px è una sola colonna. Tre vincoli da non rompere quando s
 
 ## Stile
 
-Direzione: mare. Fondo schiuma, inchiostro blu profondo, un solo accento acqua. Tutto in Helvetica (`--font-display` e `--font-ui` puntano allo stesso stack).
+Direzione: **scala di grigi**, da telefono Nothing. Fondo carta chiarissimo con
+una griglia di punti, inchiostro quasi nero, un solo "accento" che è l'inchiostro
+stesso. Nessun colore da nessuna parte: né nelle icone, né nelle foto, né
+nell'icona dell'app. Tutto in Helvetica (`--font-display` e `--font-ui` puntano
+allo stesso stack); le etichette di servizio sono in monospazio, maiuscole,
+spaziate (`--font-mono`).
+
+La regola che tiene insieme il resto: **quando serve distinguere due stati, si
+usa il pieno e il vuoto, non la tinta**. La risposta giusta di un quiz è un
+pulsante nero con la spunta, quella sbagliata è di carta, barrata e con la ✕.
+Un pulsante attivo è nero pieno, uno inattivo è un filo grigio. Se un giorno
+servisse un colore, la prima domanda è "lo posso dire con il nero?".
 
 - **Niente `@font-face`**: Helvetica Neue (macOS/iOS), Arial (Windows) e Liberation Sans (Linux) sono già nei sistemi. Il font non si scarica, la pagina si compone alla prima visita e non c'è niente da mantenere in `static/fonts/`. La cartella è stata rimossa: se un domani serve un font che i sistemi non hanno, va rimessa e vanno ripristinati i `@font-face`.
 - Lo stack è `'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif`. `sans-serif` in fondo non è decorativo: è la rete di sicurezza per i sistemi senza nessuna delle tre.
 - I colori stanno tutti in `:root`. Cambiare palette significa toccare solo quelle variabili.
 - `--font-display` e `--font-ui` sono uguali, ma restano due variabili: distinguono titoli e interfaccia, quindi un domani si possono separare senza toccare le regole.
 - **Il peso va scelto per Helvetica, non per un serif**: a parità di `font-weight`, un sans sembra più leggero. I titoli sono a `700` e con `letter-spacing` negativo, altrimenti in Helvetica si sfaldano. Non esistono più i `font-variation-settings: 'opsz'`, che erano della variabile Fraunces: con un font statico non fanno nulla.
-- `--sand` è l'unico accento caldo (stelle delle preferite e priorità dei progetti). Scurito a `#b0761c` perché il tono più chiaro scendeva a 2.88:1 sul fondo carta, sotto il minimo di 3:1 per gli elementi grafici.
+- `--accent` e `--accent-deep` sono l'inchiostro (e il nero pieno nel tema chiaro, il bianco nel tema scuro): un pulsante "acceso" è pieno, non colorato. `--sand` resta come grigio medio per le stelle delle preferite e le priorità: è un tono, non un colore.
 - Ogni combinazione testo/fondo deve restare sopra 4.5:1 (WCAG AA). Il grigio `--muted` è scelto per passare anche sui fondi colorati come `--accent-soft`, dove un grigio più chiaro scenderebbe a 4.37.
-- **Un colore d'accento non è un colore da testo.** `--sand` (#b0761c) basta a una stella o a un bordo — elementi grafici, soglia 3:1 — ma su fondo chiaro si ferma a 3,4:1 e non regge una parola (4,5:1). Da qui `--sand-testo` (#8a5a12, 5,2:1), usata dalle scadenze «vicino» e dall'etichetta dell'ambiente *soggiorno*. La lezione vale in generale: **quando un colore serve a scrivere, serve una variabile sua**, non la si riusa da un accento decorativo.
+- **Un tono d'accento non è un tono da testo.** `--sand` (#7d7d7d) basta a una stella o a un bordo — elementi grafici, soglia 3:1 — ma su fondo chiaro non regge una parola (4,5:1). Da qui `--sand-testo` (#5c5c5c), usata dalle scadenze «vicino» e dall'etichetta dell'ambiente *soggiorno*. La lezione vale in generale: **quando un tono serve a scrivere, serve una variabile sua**, non la si riusa da un accento decorativo.
 - **Un fondo chiaro fisso è una trappola nel tema scuro.** L'etichetta dell'ambiente *soggiorno* aveva fondo sabbia `#f6efe3` scritto a mano e testo `var(--sand)`, che di notte diventa chiaro: testo dorato su fondo dorato, **1,85:1**, illeggibile. I fondi tenui delle zone della casa sono ora variabili con il **testo accanto** (`--zona-soggiorno` / `--zona-soggiorno-testo`, e così bagno, cucina, camere), così il tema scuro li scurisce e schiarisce insieme. La regola: un fondo che non è `--paper`/`--surface` e non cambia col tema è un difetto latente.
 - Il test `test_i_testi_colorati_restano_leggibili_nei_due_temi` calcola il contrasto WCAG vero (luminanza relativa) delle coppie testo/fondo **in entrambi i temi** e pretende ≥4,5:1: un colore fissato a mano fuori dalla palette non si vede leggendo il codice, e torna a ogni cambio di tema. Verificato che **fallisce** se si rimette il fondo chiaro sotto il testo chiaro (1,85:1), quindi non è un test vacuo.
 - Le cifre delle quantità usano `tabular-nums`.
-- **Lo sfondo della home respira, ma è discreto** (`.home::before`, `home-respira`): tre aloni del mare dietro le schede, in movimento lentissimo (30 s) e di pochi punti percentuali. È la sola pagina dove il fondo si muove — le aree sono di lavoro e restano piatte. Sta su un `::before` con `z-index: -1`, quindi i riquadri (opachi) restano leggibili e il testo non ci finisce mai sopra. I colori sono **trasparenze** del tema (`--home-alone-1/2/3`, ~10%): non coprono niente, e il tema scuro si schiarisce da solo invece di restare a macchie. Chi ha chiesto meno movimento non vede niente animarsi (la regola globale `prefers-reduced-motion` spegne anche questo). Il test `test_lo_sfondo_della_home_e_dinamico_ma_discreto` fissa trasparenze, lentezza, `z-index` e i colori in entrambi i temi.
-- **Un velo diagonale attraversa la home** (`.home::after`, `home-gradiente`, 46 s). È lo stesso «fondo che vive» degli aloni, ma con un movimento **di passaggio** invece che di respiro: un gradiente che scorre da un bordo all'altro, così l'occhio lo coglie appena. **Non introduce nessun colore nuovo** — si costruisce solo con `--home-alone-1/2` del tema, quindi cambia il disegno, non la tavolozza. **Resta dentro la sezione** (`inset: 0`): il movimento lo danno `background-size` e `background-position`. Un `inset` negativo lo farebbe sporgere oltre l'ultimo riquadro e la home scorrerebbe oltre l'intestazione «Il Maggiordomo» — è il difetto visto dall'utente, e il test lo tiene fuori. `test_lo_sfondo_della_home_e_dinamico_ma_discreto`: pretende `.home::after`, le tinte del tema, nessun `#...` fisso, `z-index: -1`, `pointer-events: none`, `inset: 0` e un'animazione ≥ 30 s.
+- **Lo sfondo è una griglia di punti, e sta ferma.** `.home::before` (più densa) e `body::before` (più tenue, `position: fixed`) disegnano `radial-gradient(circle, var(--dots) 1px, transparent 1px)` con passo `--dots-passo`. È la texture dei telefoni Nothing: dice "sistema" senza aggiungere un colore. Stanno a `z-index: -1`, `pointer-events: none`, `inset: 0`, e non si animano: le vecchie animazioni (aloni che respirano, velo diagonale) sono state tolte insieme ai colori. `--dots` è definito in entrambi i temi, altrimenti di notte la griglia sparirebbe. Il test `test_lo_sfondo_della_home_e_una_griglia_di_punti` lo verifica.
 - **Le figure geometriche della home** (`#doodle-aq-*` nello sprite `<svg class="sprite-doodle">`, `.home-doodle` per il fondo e `.home-card-figura` **dentro ogni scheda**). Sono **forme mid-century** da poster di scuola Bauhaus — cerchi pieni, semicerchi (cupole), archi annidati, barre, falci e quarti di cerchio — non disegni di oggetti: niente pesci, onde o macchie informi. Il riferimento è un poster astratto tipo «Berlin Shapes» (cerchi neri, semicerchi beige, archi). Sono **campiture nette**: nessun filtro di sfocatura (prima c'era `#acquerello` con `feGaussianBlur`, rimosso). Il colore viene dal tema con `--sh-ink/--sh-ochre/--sh-clay/--sh-beige` (di notte diventano contorni di gesso su fondo profondo), quindi la palette non è fissa. Stanno **dietro** al contenuto (`z-index: -1`) e con `pointer-events: none`: non coprono mai un testo né rubano un tocco. Le posizioni del fondo stanno solo nelle **fasce libere** della home — la fascia alta, ai lati del blocco vocale, e quella bassa dopo le schede — non in mezzo, dove «Oggi», il calendario e le notizie cambiano altezza e una figura dietro un pannello opaco sarebbe invisibile. **Su ogni scheda** la figura è lo sfondo a tutta larghezza (`.home-card-figura`, `slice`), coperta da un **velo di carta** (`--surface-velo`: di giorno quasi bianco, di notte un velo scuro) perché sotto c'è del testo: la filigrana resta bassa e il contrasto lo verifica un test (l'inchiostro del testo sotto il velo resta sopra 4.5:1).
 - **`position` non si applica ai figli di un SVG.** Il primo tentativo era un unico SVG con dentro delle `<use>` posizionate in assoluto: restavano **in flow**, tutte in una fascia, e le figure non comparivano dove previsto. Un elemento `<use>` (o `<path>`, `<rect>`…) è un *graphics element*, non una scatola CSS: non è posizionabile. Nel **fondo** ogni figura è quindi un **`<svg>` a sé** che richiama il suo `<symbol>` (l'SVG esterno è un elemento rimpiazzato e accetta `position: absolute`). **Nelle schede** è invece il contenitore `.home-card-figura` a fare da scatola (`position: absolute; inset: 0`), con dentro un solo `<svg>` che riempie: lì una `<use>` va bene, perché a posizionarsi è il contenitore. Il test `test_le_illustrazioni_della_home_sono_forme_geometriche` pretende `<svg>` (non `<use>`) nel livello del fondo, l'assenza di sfocatura, le forme nei symbol, lo sfondo su tutte e sei le schede, il velo, e verifica con un calcolo di luminanza che il velo non scenda sotto 4.5:1.
 
@@ -740,9 +750,15 @@ siano invertite.
 
 ## Icone degli alimenti in dispensa
 
-`iconaAlimento()` in `app.js`: prima le parole che valgono solo da sole
-(`ICONE_PAROLA_INTERA`, es. "te"), poi le parti di parola, infine la categoria.
-L'ordine delle liste conta — la prima che trova vince.
+`iconaAlimento()` in `app.js` **non restituisce più un'emoji**: restituisce il
+nome di un disegno dello sprite (`'te'`, `'olio'`, `'carne'`…), e chi lo stampa
+lo passa a `ico()`. Le emoji sono state tolte da tutta l'interfaccia: arrivano a
+colori dal sistema, cambiano da un telefono all'altro e in una scala di grigi
+sarebbero l'unica macchia.
+
+Prima le parole che valgono solo da sole (`ICONE_PAROLA_INTERA`, es. "te"), poi
+le parti di parola, infine la categoria. L'ordine delle liste conta — la prima
+che trova vince.
 
 Due trappole, entrambe già costate un giro di prove: **"te" sta dentro
 "de-te-rsivo"** e "de-te-rgente", quindi senza il confronto sulla parola intera il
@@ -754,6 +770,27 @@ node: verifica il comportamento vero, non la presenza delle stringhe.
 La tabella della dispensa diventa schede sotto i 560px e le etichette di colonna
 arrivano da `data-label`. L'icona non ha `data-label`, e non deve averlo: sta
 **dentro** la cella dell'ingrediente, che l'etichetta ce l'ha già.
+
+## Le icone: uno sprite, non emoji
+
+Le icone stanno in **un solo sprite** in cima a `index.html`
+(`<svg class="sprite-ico"><symbol id="i-...">`), disegnate a tratto con
+`stroke="currentColor"`: prendono il colore del testo, quindi seguono il tema
+senza filtri. Si stampano con `ico(nome, classe)` in `app.js`, che produce
+`<svg class="ico"><use href="#i-nome"/></svg>`.
+
+Tre cose da sapere:
+
+- **`ico()` sta in `app.js`**, non in un file a parte: i test verificano che ogni
+  funzione chiamata in `app.js` sia definita in `app.js` (il file non ha
+  `<script>` di supporto), quindi un aiuto nuovo va lì.
+- **Un `<use href="#i-...">` che punta al nulla non dà errore: non disegna.** Il
+  test `test_ogni_icona_usata_esiste_nello_sprite` confronta i nomi usati con
+  quelli definiti, così un'icona rinominata a metà non sparisce in silenzio.
+- **I titoli che arrivano da fuori passano da `senzaEmoji()`** (video di YouTube,
+  notizie): un titolo con dentro un'emoji riporterebbe il colore che il resto
+  dell'interfaccia non ha. Il test `test_l_interfaccia_non_ha_emoji` scandisce
+  `index.html`, `app.js`, `snake.js` e `memory.js` e pretende zero emoji.
 
 ## Ricette cercate su un sito esterno
 

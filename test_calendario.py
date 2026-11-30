@@ -252,7 +252,7 @@ const api = async () => ({ prossimi: [
 """
     d = _esegui_node(prova)
     assert len(d["inviate"]) == 1, d
-    assert d["inviate"][0][0] == "📆 Dentista"
+    assert d["inviate"][0][0] == "Dentista"
     assert d["chiavi"] == ["7|2026-10-05"], d
 
 def test_senza_permesso_non_parte_nessuna_notifica():

@@ -1,154 +1,150 @@
 /* ============================================================
-   Cucina & Spesa — palette mare, tipografia Helvetica.
-   Helvetica e le sue simili (Helvetica Neue, Arial, Liberation Sans)
-   sono gia' nei sistemi: nessun font da scaricare, e la pagina si
-   compone subito alla prima visita.
-   L'eleganza sta in spaziatura, peso e linee sottili: niente ombre
-   pesanti, niente decorazioni superflue.
+   Il Maggiordomo — interfaccia in scala di grigi.
+   La tavolozza non ha nessuna tinta: solo grigi, dal bianco al nero. Il
+   linguaggio e' quello dei telefoni Nothing: fondo carta con una griglia di
+   punti, riquadri netti con un filo di bordo, etichette in monospazio
+   maiuscoletto, nessuna ombra, un solo "accento" che e' l'inchiostro stesso.
+   Niente emoji: le icone sono disegni a tratto nello sprite di `index.html`.
+   Tutto il colore passa da queste variabili — cambiare tema significa cambiare
+   solo questo blocco.
    ============================================================ */
 
 :root {
-  /* mare: schiuma, acqua bassa, acqua profonda */
-  --paper: #f2f8fa;
+  /* la scala dei grigi: carta, superficie, inchiostro, testo spento, due bordi */
+  --paper: #f2f2f2;
   --surface: #ffffff;
-  --ink: #0e2a38;
-  --muted: #4d6c7d;
-  --line: #dce9ef;
-  --line-strong: #c2d6e0;
+  --ink: #111111;
+  --muted: #5c5c5c;
+  --line: #dedede;
+  --line-strong: #bdbdbd;
 
-  --accent: #0b6e8f;
-  --accent-deep: #05506b;
-  --accent-soft: #e2f1f8;
+  /* l'accento e' l'inchiostro: qui non esiste un colore d'accento */
+  --accent: #111111;
+  --accent-deep: #000000;
+  --accent-soft: #e6e6e6;
 
-  /* il verde resta per cio' che e' concluso o riuscito, ma virato al mare */
-  --green: #17796b;
-  --green-soft: #e0f2ef;
+  /* "riuscito" e "in scadenza" restano distinguibili per **peso**, non per
+     tinta: uno e' quasi nero, l'altro un grigio medio. */
+  --green: #2b2b2b;
+  --green-soft: #eaeaea;
+  --sand: #7d7d7d;
+  --sand-testo: #454545;
 
-  /* sabbia: l'unico accento caldo, per le stelle e le priorita' */
-  --sand: #b0761c;
-  /* La stessa sabbia ma per il **testo**: #b0761c su fondo chiaro si ferma a
-     3,4:1, che basta a una stella o a un bordo (3:1) ma non a una parola. Le
-     scadenze della dispensa sono testo, quindi hanno la loro variabile, piu'
-     scura: 5,2:1. Tenerle separate evita che un domani si schiarisca l'una
-     credendo di migliorare l'altra. */
-  --sand-testo: #8a5a12;
+  /* Le categorie del calendario: cinque grigi a luminosita' diverse, cosi' i
+     puntini restano distinguibili anche senza colore. */
+  --cat-lavoro: #111111;
+  --cat-casa: #555555;
+  --cat-salute: #8a8a8a;
+  --cat-famiglia: #333333;
+  --cat-altro: #b0b0b0;
 
-  /* Colori delle categorie del calendario. Sono accenti per i puntini e le
-     barre, non per il testo: bastano 3:1 col fondo, come le stelle. Scelti per
-     restare distinguibili fra loro anche a chi non separa bene rosso e verde —
-     per questo "casa" e' arancio e "salute" e' magenta, non due verdi. */
-  --cat-lavoro: #0b6e8f;
-  --cat-casa: #b0761c;
-  --cat-salute: #a13a7a;
-  --cat-famiglia: #17796b;
-  --cat-altro: #5a6b78;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --radius-pill: 999px;
+  /* niente ombre: la profondita' la danno il bordo e lo stacco dei grigi */
+  --shadow: none;
 
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(14, 42, 56, .04), 0 10px 28px -18px rgba(14, 42, 56, .22);
-  /* Helvetica e simili, nell'ordine in cui i sistemi le hanno davvero:
-     macOS e iOS hanno Helvetica Neue, Windows ha Arial, Linux Liberation Sans
-     (metricamente identica ad Arial). Il sans-serif finale regge comunque. */
   --font-display: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif;
   --font-ui: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif;
+  /* Il monospazio e' la voce "tecnica" dell'interfaccia: etichette, numeri,
+     contatori. E' quanto di piu' vicino a un display a matrice di punti si
+     possa avere senza scaricare un font. */
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
-  /* Colori che servivano fissi e ora sono variabili: senza, il tema scuro
-     resterebbe a macchie chiare (le nuvole, l'intestazione delle tabelle, il
-     messaggio d'errore). Erano gli unici `#...` rimasti fuori dalla palette. */
-  --testo-su-accento: #fff;          /* testo sopra --accent e --green */
-  --testo-su-ink: #fff;              /* testo sopra --ink (tendina del timer) */
+  --testo-su-accento: #ffffff;
+  --testo-su-ink: #ffffff;
   --bordo-su-ink: rgba(255, 255, 255, .3);
-  --testa-tabella: #f7fbfc;          /* sfondo della riga d'intestazione */
-  --riga-hover: #f4fafc;
-  --attenzione-bordo: #7fb8d2;
-  --attenzione-sfondo: #e8f4fa;
-  --errore-sfondo: #fdeceb;
-  --errore-bordo: #f3c3bf;
-  --errore-testo: #8a2b21;
-  --nuvola: #fff;
-  /* Il cielo di fondo (body::before) e le nuvole che scorrono: tre sfumature che
-     nel tema scuro diventano notte — un cielo chiaro sopra un testo scuro
-     accecherebbe. */
-  --cielo-alto: #cdeafb;
-  --cielo-luce-1: rgba(255, 255, 255, .85);
-  --cielo-luce-2: rgba(255, 255, 255, .7);
-  /* Lo sfondo della home (`.home::before`): tre aloni che respirano dietro le
-     schede. Sono **trasparenze**, non colori pieni: suggeriscono il mare senza
-     coprire il testo, che sui riquadri resta su carta opaca. Deboli apposta —
-     la home si guarda per scegliere dove andare, non per ammirare lo sfondo. */
-  --home-alone-1: rgba(11, 110, 143, .12);
-  --home-alone-2: rgba(23, 121, 107, .10);
-  --home-alone-3: rgba(176, 118, 28, .07);
-  /* Le tinte delle figure geometriche della home (--sh-*): inchiostro, ocra,
-     argilla, sabbia. Sono i toni di un poster mid-century — niente pesci ne'
-     onde — e restano accenti grafici: sulle schede vanno in filigrana, cosi'
-     il disegno non ruba l'occhio al testo. */
-  --sh-ink: #2b2b25;    --sh-ochre: #c07d2b;
-  --sh-clay: #c96a4a;   --sh-beige: #d9cbb0;
-  /* Il velo sopra lo sfondo geometrico delle schede: la carta quasi piena, cosi'
-     il disegno resta tenue sotto il testo (il contrasto lo verifica un test). */
-  --surface-velo: rgba(255, 255, 255, 0.65);
+  --testa-tabella: #f7f7f7;
+  --riga-hover: #f6f6f6;
+  --attenzione-bordo: #b4b4b4;
+  --attenzione-sfondo: #ededed;
+  --errore-sfondo: #ededed;
+  --errore-bordo: #b0b0b0;
+  --errore-testo: #1a1a1a;
+  --nuvola: #ffffff;
+  --cielo-alto: #f2f2f2;
+  --cielo-luce-1: rgba(0, 0, 0, .035);
+  --cielo-luce-2: rgba(0, 0, 0, .025);
+
+  /* La griglia di punti del fondo: e' la texture del sistema, non decorazione.
+     Sta su `body` e sulla home, sempre dietro al contenuto. */
+  --dots: rgba(0, 0, 0, .16);
+  --dots-passo: 18px;
+
+  /* Lo sfondo della home: gli stessi grigi della griglia, in aloni larghi. */
+
+  /* Le figure geometriche: quattro grigi, dal piu' scuro al piu' chiaro. */
+  --sh-ink: #2a2a2a;
+  --sh-ochre: #8c8c8c;
+  --sh-clay: #6a6a6a;
+  --sh-beige: #d2d2d2;
+  --surface-velo: rgba(255, 255, 255, .72);
+
+  /* I pannelli che stanno su fondo scuro per scelta (l'ingrandimento di
+     un'opera, il riquadro della locandina): restano scuri in entrambi i temi,
+     quindi il loro testo ha variabili sue. */
+  --su-scuro: #f4f4f4;
+  --su-scuro-muto: #b4b4b4;
+  --su-scuro-velo: rgba(255, 255, 255, .14);
+  --su-scuro-bordo: rgba(255, 255, 255, .26);
+  --fondo-scuro: #0d0d0d;
 }
 
-/* Tema scuro: la stessa palette «mare», ma di notte. Non e' un negativo
-   automatico: lo sfondo profondo e l'inchiostro chiaro sono scelti per il
-   contrasto, e l'accento si schiarisce perche' un blu scuro su fondo scuro non
-   si legge. Si accende dal tema chiaro (l'opposto), come chiesto. */
+/* Tema scuro: la stessa scala di grigi, rovesciata. Non e' un negativo
+   automatico: il fondo e' quasi nero e l'inchiostro quasi bianco, e
+   l'"accento" diventa il bianco perche' un nero su fondo nero non si vede. */
 html[data-tema="scuro"] {
-  --paper: #0b161c;
-  --surface: #142830;
-  --ink: #eaf4f8;
-  --muted: #9db9c6;
-  --line: #24444f;
-  --line-strong: #35606d;
+  --paper: #0a0a0a;
+  --surface: #161616;
+  --ink: #f2f2f2;
+  --muted: #a6a6a6;
+  --line: #2a2a2a;
+  --line-strong: #444444;
 
-  --accent: #4fb3e8;
-  --accent-deep: #8fd0f0;
-  --accent-soft: #17313d;
+  --accent: #f2f2f2;
+  --accent-deep: #ffffff;
+  --accent-soft: #242424;
 
-  --green: #4cc0ac;
-  --green-soft: #14302b;
+  --green: #d4d4d4;
+  --green-soft: #1f1f1f;
+  --sand: #8f8f8f;
+  --sand-testo: #cccccc;
 
-  --sand: #e0a94a;
-  /* La sabbia-testo resta accesa anche di notte: sul fondo notte #e0a94a da'
-     7:1, mentre la sabbia "da stella" serve solo a puntini e bordi. */
-  --sand-testo: #e0a94a;
+  --cat-lavoro: #f2f2f2;
+  --cat-casa: #b4b4b4;
+  --cat-salute: #8a8a8a;
+  --cat-famiglia: #d8d8d8;
+  --cat-altro: #6a6a6a;
 
-  /* le stesse cinque categorie, schiarite per il fondo notte */
-  --cat-lavoro: #4fb3e8;
-  --cat-casa: #e0a94a;
-  --cat-salute: #e08cc0;
-  --cat-famiglia: #4cc0ac;
-  --cat-altro: #9db9c6;
+  --testo-su-accento: #0a0a0a;
+  --testo-su-ink: #0a0a0a;
+  --bordo-su-ink: rgba(0, 0, 0, .4);
+  --testa-tabella: #191919;
+  --riga-hover: #1c1c1c;
+  --attenzione-bordo: #4a4a4a;
+  --attenzione-sfondo: #1e1e1e;
+  --errore-sfondo: #1e1e1e;
+  --errore-bordo: #4d4d4d;
+  --errore-testo: #f0f0f0;
+  --nuvola: #161616;
+  --cielo-alto: #0a0a0a;
+  --cielo-luce-1: rgba(255, 255, 255, .03);
+  --cielo-luce-2: rgba(255, 255, 255, .02);
 
-  --testo-su-accento: #08222c;
-  --testo-su-ink: #08222c;
-  --bordo-su-ink: rgba(0, 0, 0, .35);
-  --testa-tabella: #142830;
-  --riga-hover: #1a333d;
-  --attenzione-bordo: #3f7186;
-  --attenzione-sfondo: #16303c;
-  --errore-sfondo: #3a1f1c;
-  --errore-bordo: #6b3a34;
-  --errore-testo: #f0b3a8;
-  --nuvola: #cfe9f5;
-  --cielo-alto: #0a1d26;
-  --cielo-luce-1: rgba(120, 180, 205, .10);
-  --cielo-luce-2: rgba(120, 180, 205, .08);
-  /* Di notte gli aloni si schiariscono invece di scurirsi: sulla notte un alone
-     scuro non si vedrebbe. Piu' tenui del giorno, perche' al buio anche una
-     luce debole si nota. */
-  --home-alone-1: rgba(79, 179, 232, .10);
-  --home-alone-2: rgba(76, 192, 172, .09);
-  --home-alone-3: rgba(224, 169, 74, .06);
-  /* Le figure di notte: contorni di gesso e ocra spenta sul fondo profondo.
-     Restano tenui — sulle schede vanno in filigrana, come di giorno. */
-  --sh-ink: rgba(238, 238, 228, .5);   --sh-ochre: rgba(224, 173, 96, .5);
-  --sh-clay: rgba(226, 148, 120, .5);  --sh-beige: rgba(222, 213, 194, .32);
-  --surface-velo: rgba(20, 28, 36, .8);
-  /* Le emoji di notte schiariscono rispetto al giorno (0.7), ma non troppo: a
-     0.85 restano sopra 4.5:1 sul fondo notte, mentre 1.65 le faceva quasi
-     bianche, tutte uguali. Misurato in Chromium. */
-  --emoji-lum: 0.85;
+  --dots: rgba(255, 255, 255, .16);
+
+
+  --sh-ink: rgba(242, 242, 242, .55);
+  --sh-ochre: rgba(242, 242, 242, .40);
+  --sh-clay: rgba(242, 242, 242, .32);
+  --sh-beige: rgba(242, 242, 242, .20);
+  --surface-velo: rgba(22, 22, 22, .82);
+
+  --su-scuro: #f2f2f2;
+  --su-scuro-muto: #b0b0b0;
+  --su-scuro-velo: rgba(255, 255, 255, .12);
+  --su-scuro-bordo: rgba(255, 255, 255, .22);
+  --fondo-scuro: #000000;
 
   color-scheme: dark;
 }
@@ -182,54 +178,21 @@ body {
   min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
   position: relative;
 }
-/* Lo sfondo della home: tre aloni che respirano **lentamente** dietro le
-   schede. E' la sola pagina dove il contenuto lascia respirare il fondo — le
-   aree sono di lavoro e restano piatte. Sta su `.home::before` con `z-index`
-   negativo: cosi' i riquadri (opachi) restano leggibili e il testo non ci
-   finisce mai sopra. I colori sono trasparenze del tema (vedi `--home-alone-*`),
-   quindi il tema scuro si schiarisce da solo invece di restare a macchie.
-   L'animazione e' lenta (30s) e il movimento e' di pochi punti percentuali: si
-   percepisce che il fondo vive, non che si muove. Chi ha chiesto meno movimento
-   non vede niente animarsi (la regola globale piu' sotto). */
+/* Il fondo della home: la griglia di punti del sistema, piu' marcata che nel
+   resto della pagina. E' la texture dei telefoni Nothing — un reticolo
+   tecnico, non un disegno — e sta su `::before` con `z-index` negativo, quindi
+   i riquadri (opachi) restano leggibili e il testo non ci finisce mai sopra.
+   Non si muove: in un'interfaccia di questo tipo il fondo e' fermo. */
 .home::before {
   content: "";
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(ellipse 42% 34% at 22% 16%, var(--home-alone-1), transparent 62%),
-    radial-gradient(ellipse 38% 30% at 78% 30%, var(--home-alone-2), transparent 64%),
-    radial-gradient(ellipse 46% 36% at 55% 86%, var(--home-alone-3), transparent 66%);
-  animation: home-respira 30s ease-in-out infinite;
-}
-@keyframes home-respira {
-  0%, 100% { background-position: 0 0, 0 0, 0 0; }
-  50%      { background-position: 3% -2%, -3% 3%, 2% -2%; }
-}
-
-/* Un velo che attraversa la home, lentissimo: un gradiente diagonale che scorre
-   da un bordo all'altro. E' lo stesso "fondo che vive" degli aloni, ma con un
-   movimento **di passaggio** invece che di respiro, cosi' l'occhio lo coglie
-   appena. Il gradiente si costruisce **solo** con le tinte del tema
-   (`--home-alone-*`), quindi non introduce nessun colore nuovo: cambia il
-   disegno, non la tavolozza. **Resta dentro la sezione** (`inset: 0`): sporgere
-   oltre l'ultimo riquadro allungherebbe la pagina e la home scorrerebbe oltre
-   l'intestazione «Il Maggiordomo». Il movimento lo danno `background-size` e
-   `background-position`, non la dimensione del riquadro. */
-.home::after {
-  content: "";
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(115deg,
-    transparent 0%,
-    var(--home-alone-1) 32%,
-    transparent 52%,
-    var(--home-alone-2) 72%,
-    transparent 100%);
-  background-size: 300% 300%;
-  animation: home-gradiente 46s linear infinite;
-}
-@keyframes home-gradiente {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  background-image: radial-gradient(circle, var(--dots) 1px, transparent 1px);
+  background-size: var(--dots-passo) var(--dots-passo);
+  background-position: center top;
+  opacity: .55;
+  /* il reticolo sfuma ai bordi: tagliato di netto sembrerebbe un errore */
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, black 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, black 55%, transparent 100%);
 }
 
 /* Lo sprite dei disegni non occupa spazio: e' solo un contenitore di
@@ -357,7 +320,7 @@ body {
   background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px;
   color: var(--accent-deep); font-size: 15px; font-weight: 600; cursor: pointer;
 }
-.accesso-bio:hover { background: var(--accent); color: #fff; }
+.accesso-bio:hover { background: var(--accent); color: var(--testo-su-accento); }
 .accesso-nota {
   margin: 10px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4;
 }
@@ -393,7 +356,7 @@ body {
 .home-oggi {
   margin: 0 0 24px; padding: 16px 18px;
   background: var(--surface); border: 1px solid var(--line);
-  border-left: 3px solid var(--accent); border-radius: var(--radius);
+  border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .oggi-titolo {
@@ -413,7 +376,7 @@ body {
 .home-cal {
   margin: 0 0 24px; padding: 16px 18px;
   background: var(--surface); border: 1px solid var(--line);
-  border-left: 3px solid var(--accent); border-radius: var(--radius);
+  border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .home-cal-head {
@@ -435,7 +398,7 @@ body {
 .home-notizie {
   margin: 0 0 24px; padding: 16px 18px;
   background: var(--surface); border: 1px solid var(--line);
-  border-left: 3px solid var(--accent); border-radius: var(--radius);
+  border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .home-notizie-head {
@@ -483,37 +446,12 @@ body {
 .home-card:hover .home-card-figura svg { transition: transform .25s cubic-bezier(.2, .8, .25, 1); transform: rotate(4deg) scale(1.05); }
 
 .home-card > span { position: relative; z-index: 1; }
-/* Le emoji delle schede parlano la stessa lingua delle figure astratte: non piu'
-   a colori pieni, ma una **tinta piatta** presa dalla stessa tavolozza. Il
-   colore di un'emoji non si cambia con `color` (non e' testo): la si porta a
-   silhouette con `grayscale`+`brightness`, la si tinge con `sepia`+`saturate` e
-   la si sposta sulla tinta della scheda con `hue-rotate`. Ogni scheda ha la sua
-   (ocra o argilla, le due tinte calde delle forme), cosi' le schede si
-   distinguono come le figure. Vale anche per l'icona della Cucina, che e' un
-   `<img>`: la tinta la unifica alle altre. Di notte la luminanza sale, perche'
-   una silhouette scura sparirebbe sul fondo profondo. */
-.home-emoji { font-size: 30px; line-height: 1; }
-.home-emoji {
-  filter: grayscale(1) brightness(var(--emoji-lum, 0.7)) sepia(1)
-          saturate(var(--emoji-sat, 3.4)) hue-rotate(var(--tinta, 0deg));
-}
-/* Ogni scheda ha la **sua** tinta, ma sempre **dentro la palette «mare»**: un
-   tono d'acqua o di terra come il resto dell'app, non un colore a caso. La base
-   del filtro e' il marrone caldo del `sepia` (~38°): la rotazione e la
-   saturazione portano ogni emoji sul colore che l'app usa gia' altrove —
-   l'acqua dell'accento (Cucina), il verde delle pulizie (Igiene), la sabbia
-   (Appunti), l'argilla delle figure (FAQ), l'ardesia della categoria «altro»
-   (TV) e il magenta di «salute» (GYM). La **saturazione scende** (1.4-4.0)
-   rispetto a un arcobaleno: i toni sono smorzati come la palette, non neon.
-   I valori sono **misurati** in Chromium sui pixel veri: la rotazione non e'
-   lineare e la saturazione la sposta, quindi si scelgono guardando il colore
-   che esce, non la ruota. Il commento accanto dà il colore della palette che
-   ogni scheda ricalca. */
-.home-card[data-section="cucina"] .home-emoji  { --tinta: 145deg; --emoji-sat: 4.0; } /* acqua ~ #0b6e8f */
-.home-card[data-section="progetti"] .home-emoji { --tinta: 355deg; --emoji-sat: 3.6; } /* sabbia ~ #b0761c */
-.home-card[data-section="faq"] .home-emoji     { --tinta: 310deg; --emoji-sat: 2.8; } /* argilla ~ #c96a4a */
-.home-card[data-section="tv"] .home-emoji      { --tinta: 165deg; --emoji-sat: 1.4; } /* ardesia ~ #5a6b78 */
-.home-card[data-section="gym"] .home-emoji     { --tinta: 280deg; --emoji-sat: 3.8; } /* magenta ~ #a13a7a */
+/* Le icone delle schede: disegni a tratto dello sprite, non emoji. Ereditano
+   il colore dal testo (`currentColor`), quindi seguono il tema senza filtri:
+   un'emoji invece arriva a colori dal sistema e va forzata con `grayscale`,
+   che e' un rattoppo. La scheda attiva le porta a inchiostro pieno. */
+.home-emoji { display: inline-flex; align-items: center; color: var(--ink); }
+.home-emoji .ico { width: 40px; height: 40px; stroke-width: 1.25; }
 .home-name {
   font-family: var(--font-display); font-size: 21px; font-weight: 700;
   letter-spacing: -.02em;
@@ -567,7 +505,8 @@ body {
   max-width: 52ch; margin: 40px auto; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
-.empty-emoji { font-size: 40px; line-height: 1; }
+.empty-ico { display: block; color: var(--muted); }
+.empty-ico .ico { width: 44px; height: 44px; stroke-width: 1.2; }
 .empty-state h2 {
   margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700;
   letter-spacing: -.02em;
@@ -681,7 +620,7 @@ button:focus-visible {
 .scad-testo.scad-vicino { color: var(--sand-testo); }
 .scad-testo.scad-lontano { color: var(--muted); font-weight: 400; }
 .date-cell.scad-oltre { border-color: var(--errore-bordo); }
-.date-cell.scad-vicino { border-color: #d98a2b; }
+.date-cell.scad-vicino { border-color: var(--sand); }
 
 /* ---------- piano settimanale ---------- */
 .plan-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
@@ -860,7 +799,7 @@ tr:last-child td { border-bottom: none; }
 
 /* ---------- finestra modale ---------- */
 .modal {
-  position: fixed; inset: 0; background: rgba(14, 42, 56, .42);
+  position: fixed; inset: 0; background: rgba(0, 0, 0, .5);
   backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
 }
@@ -868,7 +807,7 @@ tr:last-child td { border-bottom: none; }
 .modal-box {
   background: var(--surface); border-radius: 14px; width: min(620px, 100%);
   max-height: 88vh; overflow: auto; padding: 24px;
-  box-shadow: 0 30px 70px -28px rgba(14, 42, 56, .45);
+  box-shadow: none;
 }
 .modal-head {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
@@ -911,7 +850,7 @@ tr:last-child td { border-bottom: none; }
 .share-modi button:hover { color: var(--ink); }
 .share-modi button.active {
   background: var(--surface); color: var(--accent-deep);
-  box-shadow: 0 1px 2px rgba(14, 42, 56, .12);
+  box-shadow: none;
 }
 .share-campo { margin-bottom: 14px; }
 .share-campo label {
@@ -965,7 +904,7 @@ tr:last-child td { border-bottom: none; }
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: var(--testo-su-ink); padding: 11px 20px; border-radius: 999px;
-  font-size: 13.5px; z-index: 100; box-shadow: 0 12px 32px -12px rgba(14, 42, 56, .5);
+  font-size: 13.5px; z-index: 100; box-shadow: none;
 }
 
 /* Errore d'avvio a casa gia' collegata: sta in alto, sopra la testata, cosi'
@@ -994,11 +933,11 @@ tr:last-child td { border-bottom: none; }
   width: 58px; height: 58px; border-radius: 50%; padding: 0;
   border: 1px solid var(--line-strong); background: var(--surface);
   color: var(--accent); font-size: 24px; line-height: 1;
-  box-shadow: 0 10px 26px -12px rgba(14, 42, 56, .4);
+  box-shadow: none;
   display: flex; align-items: center; justify-content: center;
   transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
 }
-.home-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(14, 42, 56, .5); }
+.home-fab:hover { transform: translateY(-2px); box-shadow: none; }
 .home-fab-icon { pointer-events: none; }
 /* "mostra la password": piccola, sotto il campo, per non rubare spazio */
 .mostra-password {
@@ -1007,19 +946,16 @@ tr:last-child td { border-bottom: none; }
 }
 .mostra-password input { margin: 0; }
 
-/* icona accanto a un alimento: la mangiamo prima di leggerla */
-.riga-alimento { display: inline-flex; align-items: center; gap: 9px; }
-.icona-alimento {
-  font-size: 19px; line-height: 1; flex: 0 0 auto;
-  /* la larghezza fissa tiene allineate le scritte anche se l'emoji e' piu' larga */
-  width: 22px; text-align: center;
-}
+/* icona accanto a un alimento: la si guarda prima di leggerlo */
+.riga-alimento { display: inline-flex; align-items: center; gap: 10px; }
+.icona-alimento { flex: 0 0 auto; color: var(--muted); }
+.icona-alimento .ico { width: 20px; height: 20px; display: block; stroke-width: 1.4; }
 .nome-alimento { vertical-align: middle; }
 
 /* ---------- allergie e intolleranze ---------- */
 .banner {
   background: var(--accent-soft); border: 1px solid var(--attenzione-bordo);
-  border-left: 3px solid var(--accent);
+  border-left: 2px solid var(--ink);
   border-radius: var(--radius); padding: 13px 17px; margin-bottom: 20px;
 }
 .banner strong { display: block; margin-bottom: 5px; font-weight: 600; letter-spacing: .005em; }
@@ -1080,7 +1016,8 @@ tr:last-child td { border-bottom: none; }
   font-size: 13.5px; line-height: 1.5; color: var(--muted);
 }
 .welcome-list strong { color: var(--ink); }
-.welcome-ico { font-size: 20px; line-height: 1.2; flex: none; }
+.welcome-ico { flex: none; color: var(--ink); display: inline-flex; }
+.welcome-ico .ico { width: 20px; height: 20px; }
 
 /* il selettore delle preferite sta anche nei modali stretti: la ricerca occupa
    tutta la larghezza disponibile */
@@ -1150,7 +1087,7 @@ tr:last-child td { border-bottom: none; }
 
 /* Le schede della TV: cinque voci (Intrattenimento, Notizie, Quiz, Film,
    Giochi). Stessa forma delle schede in cima alle aree — `.ch-nav` — con i
-   bersagli un po' piu' larghi: qui ogni voce ha un'emoji e su schermo stretto
+   bersagli un po' piu' larghi: qui ogni voce ha un'icona e su schermo stretto
    vanno a capo. `min-height: 42px` e' la misura toccabile del resto dell'app. */
 .tv-nav { gap: 4px; }
 .tv-nav-btn { padding: 8px 12px; min-height: 42px; }
@@ -1175,54 +1112,30 @@ tr:last-child td { border-bottom: none; }
 .icona-app {
   width: 2em; height: 2em; border-radius: 22%;
   /* un filo di ombra stacca l'icona dallo sfondo chiaro senza appesantirla */
-  box-shadow: 0 6px 18px -10px rgba(11, 110, 143, .55);
+  box-shadow: none;
 }
 
-/* La stessa icona nella scheda della Cucina, al posto dell'emoji. Il disegno e'
-   piatto e su fondo trasparente, come le emoji delle altre schede: niente
-   angoli arrotondati, che erano per il riquadro di fondo che ora non c'e' piu'. */
-.icona-sezione img { width: 34px; height: 34px; display: block; }
-
-/* L'icona nella testata dell'area. */
-.icona-titolo {
-  width: 1.1em; height: 1.1em;
-  vertical-align: -0.16em; margin-right: 8px;
+/* L'icona della scheda e quella della testata: stesso disegno dello sprite,
+   dimensioni diverse. Ereditano il colore dal testo. */
+.icona-sezione .ico { width: 40px; height: 40px; display: block; }
+.ico-titolo {
+  width: 1.15em; height: 1.15em; margin-right: 10px;
+  vertical-align: -0.18em;
 }
 
-/* ---------- cielo di sfondo ----------
-   Un cielo sereno che si muove lentissimo dietro i contenuti. Sta su `body`
-   con `fixed`: cosi' non si sposta scorrendo, e resta identico in ogni area.
-   Le nuvole sono due sfumature bianche che scorrono in orizzontale; il cielo
-   resta dietro a tutto (z-index negativo) e sotto le schede, che sono opache. */
+/* ---------- il fondo della pagina ----------
+   La griglia di punti, fissa dietro ai contenuti: e' la texture del sistema.
+   Su `body` con `fixed`, quindi non scorre e resta identica in ogni area;
+   `z-index` negativo la tiene sotto le schede, che sono opache. E' tenue
+   apposta — si deve percepire, non leggere. */
 body::before {
   content: "";
   position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 40% at 20% 0%, var(--cielo-luce-1), transparent 60%),
-    radial-gradient(ellipse 50% 35% at 75% 10%, var(--cielo-luce-2), transparent 60%),
-    linear-gradient(180deg, var(--cielo-alto) 0%, var(--paper) 45%, var(--paper) 100%);
-  animation: cielo-respira 24s ease-in-out infinite;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, var(--dots) 1px, transparent 1px);
+  background-size: calc(var(--dots-passo) * 2) calc(var(--dots-passo) * 2);
+  opacity: .45;
 }
-@keyframes cielo-respira {
-  0%, 100% { background-position: 0 0, 0 0, 0 0; }
-  50%      { background-position: 3% 2%, -4% 3%, 0 0; }
-}
-
-/* Nuvole che attraversano lo schermo, lentissime e appena visibili: l'effetto
-   e' "il cielo vive", non "guarda la nuvola". */
-body::after {
-  content: "";
-  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
-  background:
-    radial-gradient(ellipse 160px 34px at 10% 12%, var(--nuvola), transparent 70%),
-    radial-gradient(ellipse 220px 40px at 55% 26%, var(--nuvola), transparent 72%);
-  animation: nuvole 90s linear infinite;
-}
-@keyframes nuvole {
-  from { transform: translateX(-8%); }
-  to   { transform: translateX(108%); }
-}
-
 /* ---------- schede delle aree ----------
    Entrano una dopo l'altra (ritardo a scaletta) e si sollevano al passaggio:
    il gesto e' quello di un pulsante di un gioco, non di un link. */
@@ -1238,22 +1151,8 @@ body::after {
   from { opacity: 0; transform: translateY(18px) scale(.97); }
   to   { opacity: 1; transform: none; }
 }
-.home-card:hover .home-emoji { transform: translateY(-4px) rotate(-6deg); }
-.home-emoji { transition: transform .25s cubic-bezier(.2, .8, .25, 1); display: inline-block; }
-
-/* Il lampo che attraversa la scheda al passaggio del mouse: una riga chiara
-   che scorre da sinistra a destra. Solo al passaggio, non da sola. */
-.home-card::after {
-  content: "";
-  position: absolute; top: 0; bottom: 0; width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
-  transform: translateX(-160%) skewX(-14deg);
-  pointer-events: none;
-}
-.home-card:hover::after { animation: lampo .85s ease-out; }
-@keyframes lampo {
-  to { transform: translateX(320%) skewX(-14deg); }
-}
+.home-card:hover .home-emoji { transform: translateY(-2px); }
+.home-emoji { transition: transform .25s cubic-bezier(.2, .8, .25, 1); }
 
 /* Il picchetto "Apri →" scivola in avanti: suggerisce di entrare. */
 .home-go { transition: transform .22s ease; display: inline-block; }
@@ -1300,12 +1199,11 @@ button { transition: transform .12s ease; }
 
 /* Chi ha chiesto al sistema meno movimento non vede nulla muoversi: le
    animazioni qui sopra sono tutte decorazione, quindi spegnerle non toglie
-   nessuna informazione. Vale anche per lo sfondo e le nuvole. */
+   nessuna informazione. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important; transition: none !important;
   }
-  body::after { display: none; }
 }
 
 
@@ -1487,6 +1385,7 @@ button { transition: transform .12s ease; }
   .home-fab { left: calc(50% - 27px); bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 22px; }
   /* spazio in fondo, altrimenti il pulsante copre l'ultima voce delle liste */
   main { padding-bottom: 88px; }
+}
 
 
 /* ---------- progetti ----------
@@ -1741,7 +1640,7 @@ button { transition: transform .12s ease; }
 
 /* Il rapporto lo tiene il contenitore, non l'iframe: e' il modo che non
    dipende da un'altezza fissa, e il player resta 16:9 a ogni larghezza. */
-.tv-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.tv-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--fondo-scuro); }
 .tv-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 .tv-video-info { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; }
@@ -1768,7 +1667,9 @@ button { transition: transform .12s ease; }
   display: block; width: 100%; height: 190px; object-fit: cover;
   background: var(--accent-soft); cursor: zoom-in;
 }
-.tv-opera:hover img { filter: brightness(1.04); }
+/* Il grigio va ripetuto: `filter` si sostituisce, non si somma, e senza
+   questo l'opera tornerebbe a colori proprio sotto il dito. */
+.tv-opera:hover img { filter: grayscale(1) contrast(1.03) brightness(1.04); }
 .tv-opera figcaption { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; }
 .tv-opera-titolo { font-weight: 600; font-size: 13px; line-height: 1.35; }
 .tv-opera-sotto { font-size: 11.5px; color: var(--muted); }
@@ -1780,7 +1681,7 @@ button { transition: transform .12s ease; }
 .arte-grande {
   position: fixed; inset: 0; z-index: 60; display: flex;
   align-items: center; justify-content: center; padding: 24px;
-  background: rgba(8, 24, 33, .92);
+  background: rgba(0, 0, 0, .94);
 }
 .arte-grande-figura {
   margin: 0; display: flex; flex-direction: column; align-items: center;
@@ -1792,16 +1693,16 @@ button { transition: transform .12s ease; }
   box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8); background: var(--accent-soft);
 }
 .arte-grande-didascalia {
-  color: #eaf6fb; text-align: center; font-size: 13.5px; line-height: 1.45;
+  color: var(--su-scuro); text-align: center; font-size: 13.5px; line-height: 1.45;
   max-width: 60ch;
 }
 .arte-grande-didascalia strong { font-weight: 600; }
 .arte-grande-chiudi {
   position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px;
   width: 44px; height: 44px; border-radius: 50%; font-size: 20px;
-  background: rgba(255, 255, 255, .14); color: #fff; border: 0;
+  background: var(--su-scuro-velo); color: var(--su-scuro); border: 0;
 }
-.arte-grande-chiudi:hover { background: rgba(255, 255, 255, .26); }
+.arte-grande-chiudi:hover { background: var(--su-scuro-bordo); }
 
 .tv-notizie { display: flex; flex-direction: column; gap: 2px; }
 .tv-notizia a {
@@ -1841,14 +1742,19 @@ button { transition: transform .12s ease; }
 }
 .tv-risposta:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .tv-risposta:disabled { cursor: default; opacity: .85; }
+/* Giusto e sbagliato senza colori: la giusta si **riempie** d'inchiostro (piena
+   e' "si'"), la sbagliata resta di carta, barrata e spenta. La differenza si
+   legge di lato, senza dover confrontare due grigi — che erano quasi uguali. */
 .tv-risposta.giusta {
-  background: var(--green-soft); border-color: var(--green);
-  color: var(--green); font-weight: 600; opacity: 1;
+  background: var(--ink); border-color: var(--ink);
+  color: var(--paper); font-weight: 600; opacity: 1;
 }
+.tv-risposta.giusta .ico { stroke-width: 2.4; }
 .tv-risposta.sbagliata {
-  background: var(--errore-sfondo); border-color: var(--errore-bordo);
-  color: var(--errore-testo); opacity: 1;
+  background: var(--surface); border-color: var(--line-strong);
+  color: var(--muted); opacity: 1; text-decoration: line-through;
 }
+.tv-risposta .ico-mini { vertical-align: -2px; margin-right: 6px; }
 .tv-dom-cat {
   display: inline-block; margin-top: 10px; font-size: 11.5px;
   color: var(--muted); letter-spacing: .02em;
@@ -1972,7 +1878,7 @@ button { transition: transform .12s ease; }
 .cinema-carosello {
   position: relative; display: flex; align-items: center; justify-content: center;
   gap: 8px; padding: 20px 0; margin-bottom: 12px;
-  background: radial-gradient(120% 100% at 50% 0%, #12303d 0%, #08161d 100%);
+  background: var(--fondo-scuro);
   border-radius: var(--radius); overflow: hidden;
   touch-action: pan-y;   /* il dito sfoglia in orizzontale, la pagina scorre in verticale */
 }
@@ -1987,12 +1893,12 @@ button { transition: transform .12s ease; }
 .cinema-poster-box { position: relative; }
 .cinema-poster {
   width: 210px; aspect-ratio: 2 / 3; object-fit: cover; display: block;
-  border-radius: 10px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .85);
-  background: #0d2029;
+  border-radius: 10px; box-shadow: none;
+  background: var(--fondo-scuro);
 }
-.cinema-info { color: #eaf4f8; text-align: left; padding: 0; }
+.cinema-info { color: var(--su-scuro); text-align: left; padding: 0; }
 .cinema-titolo { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
-.cinema-meta { margin: 0 0 10px; font-size: 13px; color: #a9c6d2; display: flex; gap: 10px; }
+.cinema-meta { margin: 0 0 10px; font-size: 13px; color: var(--su-scuro-muto); display: flex; gap: 10px; }
 /* Il voto e' un timbro sulla locandina: si legge guardando l'immagine, senza
    scendere nel testo. Sta dentro il bordo, cosi' non viene tagliato dal
    carosello (`overflow: hidden`). */
@@ -2000,17 +1906,17 @@ button { transition: transform .12s ease; }
   position: absolute; top: 10px; right: 10px;
   display: flex; align-items: center; gap: 4px;
   padding: 5px 9px; border-radius: 999px;
-  background: #ffd479; color: #2a2417; font-weight: 700; font-size: 13px;
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .75);
+  background: var(--su-scuro); color: var(--fondo-scuro); font-weight: 700; font-size: 13px;
+  box-shadow: none;
 }
 .cinema-voto-num { font-variant-numeric: tabular-nums; }
 .cinema-piattaforme { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .cinema-piattaforma {
   font-size: 11.5px; padding: 2px 9px; border-radius: 999px;
-  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22);
+  background: var(--su-scuro-velo); border: 1px solid var(--su-scuro-bordo);
 }
 .cinema-trama {
-  margin: 0; font-size: 13.5px; line-height: 1.55; color: #cfe2ea;
+  margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--su-scuro-muto);
   max-height: 7.8em; overflow: hidden;   /* la trama lunga non spinge giu' le frecce */
 }
 
@@ -2019,10 +1925,10 @@ button { transition: transform .12s ease; }
 .cinema-freccia {
   flex: none; width: 46px; height: 46px; border-radius: 50%;
   font-size: 26px; line-height: 1; cursor: pointer;
-  color: #eaf4f8; background: rgba(255, 255, 255, .14);
-  border: 1px solid rgba(255, 255, 255, .28);
+  color: var(--su-scuro); background: var(--su-scuro-velo);
+  border: 1px solid var(--su-scuro-bordo);
 }
-.cinema-freccia:hover { background: rgba(255, 255, 255, .26); }
+.cinema-freccia:hover { background: var(--su-scuro-bordo); }
 .cinema-freccia:disabled { opacity: .35; cursor: default; }
 
 /* La riga del Cinema dentro la sezione TV: il titolo fa da intestazione come
@@ -2037,14 +1943,14 @@ button { transition: transform .12s ease; }
   padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: inherit; cursor: pointer; font-size: 14px;
 }
-.cinema-vista-btn.attivo { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cinema-vista-btn.attivo { background: var(--accent); color: var(--testo-su-accento); border-color: var(--accent); }
 
 .cinema-azioni { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
 .cinema-preferito {
   padding: 9px 18px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: inherit; cursor: pointer; font-size: 15px;
 }
-.cinema-preferito.on { background: #ffd479; color: #2a2417; border-color: #ffd479; }
+.cinema-preferito.on { background: var(--su-scuro); color: var(--fondo-scuro); border-color: var(--su-scuro); }
 .cinema-preferito:disabled { opacity: .5; cursor: default; }
 /* Elimina e' un'azione distruttiva (anche se reversibile): il bordo rosso la
    distingue dalla stella, che invece e' una scelta "positiva". Il rosso e' la
@@ -2068,7 +1974,7 @@ button { transition: transform .12s ease; }
   padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: inherit; cursor: pointer; font-size: 13px;
 }
-.cinema-nascosti-ripristina:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cinema-nascosti-ripristina:hover { background: var(--accent); color: var(--testo-su-accento); border-color: var(--accent); }
 
 .cinema-griglia {
   display: grid; gap: 14px; margin-bottom: 22px;
@@ -2077,17 +1983,17 @@ button { transition: transform .12s ease; }
 .cinema-mini { margin: 0; display: flex; flex-direction: column; }
 .cinema-mini-poster {
   width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px;
-  background: rgba(255, 255, 255, .08); display: block;
+  background: var(--su-scuro-velo); display: block;
 }
 .cinema-mini-info { display: flex; flex-direction: column; gap: 3px; padding: 8px 2px 0; }
 .cinema-mini-titolo { font-size: 13px; font-weight: 600; line-height: 1.3; }
-.cinema-mini-meta { font-size: 12px; color: #a9c6d2; }
+.cinema-mini-meta { font-size: 12px; color: var(--su-scuro-muto); }
 .cinema-mini-togli {
   align-self: flex-start; margin-top: 4px; padding: 4px 10px; font-size: 12px;
-  border: 1px solid #ffd479; border-radius: 999px; background: transparent;
-  color: #ffd479; cursor: pointer;
+  border: 1px solid var(--su-scuro); border-radius: var(--radius-pill); background: transparent;
+  color: var(--su-scuro); cursor: pointer;
 }
-.cinema-mini-togli:hover { background: #ffd479; color: #2a2417; }
+.cinema-mini-togli:hover { background: var(--su-scuro); color: var(--fondo-scuro); }
 
 .cinema-punti { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 22px; }
 .cinema-punto {
@@ -2107,3 +2013,325 @@ button { transition: transform .12s ease; }
   .cinema-piattaforme { justify-content: center; }
 }
 
+
+/* ============================================================
+   LA PELLE: il linguaggio dei telefoni Nothing.
+   Fondo di punti, riquadri netti con un filo di bordo, etichette in
+   monospazio maiuscoletto, numeri a matrice, nessuna ombra. Sta in fondo
+   perche' e' uno strato di finitura: le regole sopra tengono la struttura
+   (griglie, spaziature, comportamenti), questo blocco decide come appare.
+   ============================================================ */
+
+/* Le icone dello sprite: tratto sottile, colore del testo. `currentColor` e'
+   quello che le fa seguire il tema senza una regola per il tema scuro. */
+.sprite-ico { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico {
+  width: 18px; height: 18px; flex: 0 0 auto;
+  fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: -0.18em;
+}
+.ico-mini { width: 13px; height: 13px; stroke-width: 1.8; vertical-align: -0.1em; }
+.ico-grande { width: 44px; height: 44px; stroke-width: 1.2; }
+.ico-sezione { width: 40px; height: 40px; stroke-width: 1.25; }
+
+/* ---------- tipografia ----------
+   Due voci sole: il grottesco per leggere, il monospazio per le etichette.
+   Il monospazio maiuscoletto e' il segno del sistema: e' quello che rende
+   "tecnico" un'interfaccia senza aggiungere un disegno. */
+body { font-size: 15px; letter-spacing: .002em; }
+
+h1 {
+  text-transform: uppercase; letter-spacing: .01em; font-weight: 700;
+  font-size: clamp(26px, 3.4vw, 36px); line-height: 1.08;
+}
+h2 { letter-spacing: .01em; }
+.section-title, .home-cal-titolo, .home-notizie-titolo, .sug-title, .oggi-titolo {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .16em; color: var(--muted);
+}
+.home-kicker, .accesso-box .home-kicker {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 11px; letter-spacing: .24em; color: var(--muted);
+}
+.home-lead { font-size: 15px; color: var(--ink); }
+.home-mission, .home-warning { color: var(--muted); }
+.home-warning {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.home-warning .ico { width: 14px; height: 14px; }
+
+/* ---------- testata e barra delle schede ---------- */
+header { padding-top: 26px; }
+.back-home {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 11px; letter-spacing: .14em; color: var(--muted);
+}
+.back-home:hover { color: var(--ink); }
+
+nav {
+  gap: 8px; padding: 10px 28px 12px; border-bottom: none;
+  overflow-x: auto; scrollbar-width: none;
+  background: var(--paper);
+  /* la barra scorre in orizzontale sul telefono invece di andare a capo:
+     una fila di pillole che si sposta e' piu' chiara di tre righe di voci */
+  flex-wrap: nowrap;
+}
+nav::-webkit-scrollbar { display: none; }
+nav button {
+  border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  padding: 9px 15px; margin-bottom: 0;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em; color: var(--ink);
+  background: var(--surface); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+nav button .ico { width: 14px; height: 14px; }
+nav button:hover { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+nav button.active {
+  background: var(--ink); border-color: var(--ink); color: var(--paper);
+  font-weight: 600;
+}
+
+/* ---------- controlli ---------- */
+button, input, select, textarea {
+  border-radius: var(--radius-sm);
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+button {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .1em;
+  padding: 10px 15px; min-height: 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+button:hover { border-color: var(--ink); }
+button.primary {
+  background: var(--ink); border-color: var(--ink); color: var(--paper);
+  border-radius: var(--radius-pill);
+}
+button.primary:hover { background: var(--ink); border-color: var(--ink); opacity: .88; }
+button.ghost {
+  background: transparent; border-color: transparent; color: var(--muted);
+  border-radius: var(--radius-pill);
+}
+button.ghost:hover { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+button.icon {
+  min-height: 0; padding: 6px; border-radius: var(--radius-pill);
+  background: transparent; color: var(--muted);
+}
+button.icon:hover { color: var(--ink); background: var(--accent-soft); }
+/* Un campo a fuoco porta **un** anello, non due: bordo e contorno sullo stesso
+   filo. Prima il bordo cambiava colore e l'anello stava due pixel piu' fuori,
+   e sembrava un campo dentro un altro campo. */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink);
+}
+button:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+
+input, select, textarea {
+  font-family: var(--font-ui); font-size: 15px;
+  padding: 10px 12px; min-height: 42px;
+}
+/* i numeri e le date si leggono in colonna: monospazio e cifre fisse */
+.qty-input, .unit-input, .qty-cell, .date-input, .date-cell, .porz-input,
+.shop-item .qty, .storage-qty, .meal-num, .faq-n, .st-count, .day-min, .stat-num {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.field label, .share-campo label {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .14em; color: var(--muted);
+}
+
+/* ---------- riquadri ----------
+   Il bordo e' l'unica profondita': un filo grigio, raggio ampio, niente
+   ombra. Al passaggio il bordo diventa inchiostro — il gesto e' netto, non
+   sfumato. */
+.card, .day, .sug-card, .panel, .project-card, .storage-card,
+.faq-item, .modal-box, .accesso-box, .cal-giorno, .tv-video-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.card:hover, .sug-card:hover, .project-card:hover, .storage-card:hover,
+.faq-item:hover { border-color: var(--ink); box-shadow: none; }
+.card h3, .sug-card h4, .project-title, .storage-name { letter-spacing: -.01em; }
+
+/* le etichette piccole: tutte in monospazio maiuscoletto */
+.card .meta, .card .costo, .card .ings, .detail-meta, .project-meta,
+.storage-meta, .cal-riga-meta, .faq-cat, .tv-notizia-fonte, .tv-aggiornato,
+.cinema-meta, .home-desc, .hint, .lead, .perish-hint, .day-note, .pantry-note,
+.cal-ora, .cal-prom, .storage-place, .project-dates, .slot .meal, .day h3 {
+  font-family: var(--font-mono); font-size: 10.5px;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.home-desc, .hint, .lead, .perish-hint, .day-note { text-transform: none; letter-spacing: .01em; font-size: 12px; }
+.card h3 { font-size: 18px; font-weight: 600; }
+
+/* ---------- schede della home ---------- */
+.home-card {
+  border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 22px;
+  gap: 10px;
+}
+.home-card:hover { border-color: var(--ink); }
+.home-card:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+.home-name {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .02em;
+}
+.home-go {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .16em; color: var(--ink);
+}
+/* Il numero della scheda, in monospazio: e' l'indice di un sistema, non una
+   decorazione — e dice che le aree sono cinque e in che ordine. */
+.home-cards { counter-reset: scheda; }
+.home-card { counter-increment: scheda; }
+.home-card::after {
+  content: "0" counter(scheda);
+  position: absolute; top: 20px; right: 22px; z-index: 1;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .14em; color: var(--muted);
+  pointer-events: none;
+}
+/* La figura geometrica resta, ma in filigrana di grigi: e' il fondo della
+   scheda, non un'illustrazione da guardare. */
+.home-card-figura svg { opacity: .5; }
+
+/* ---------- tabelle ---------- */
+th {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--muted);
+  border-bottom: 1px solid var(--line-strong); background: transparent;
+}
+td { border-bottom: 1px solid var(--line); }
+tbody tr:hover td { background: var(--riga-hover); }
+
+/* ---------- etichette, distintivi, chip ---------- */
+.badge, .chip, .cal-tag, .storage-tag, .cinema-piattaforma, .tv-dom-cat,
+.sug-pronta, .sug-manca {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .1em;
+  border-radius: var(--radius-pill);
+}
+.chip { padding: 6px 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.badge { background: var(--accent-soft); border: 1px solid var(--line-strong); }
+
+/* ---------- schede della TV ---------- */
+.ch-nav { gap: 8px; }
+.ch-nav-btn, .tv-nav-btn {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  background: var(--surface); padding: 9px 15px; min-height: 40px;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.ch-nav-btn .ico, .tv-nav-btn .ico { width: 14px; height: 14px; }
+.ch-nav-btn.active, .tv-nav-btn.active, .giochi-btn.attivo {
+  background: var(--ink); border-color: var(--ink); color: var(--paper);
+}
+
+/* ---------- modali, avvisi, messaggi ---------- */
+.modal-box { border-radius: 22px; padding: 22px; }
+.modal-head h2 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+.toast {
+  border-radius: var(--radius-pill); background: var(--ink); color: var(--paper);
+  font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em;
+  text-transform: uppercase; border: none; padding: 12px 20px;
+}
+.banner {
+  background: var(--accent-soft); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
+.banner strong { font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 11px; letter-spacing: .1em; }
+.errore-app {
+  border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--ink);
+}
+.empty-state h2 { text-transform: uppercase; letter-spacing: .02em; font-size: 18px; }
+
+/* ---------- calendario ---------- */
+.cal-cella { border-radius: 10px; }
+.cal-cella.oggi { border-color: var(--ink); }
+.cal-sett span {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 9.5px; letter-spacing: .12em; color: var(--muted);
+}
+.cal-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.cal-mese { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; }
+
+/* ---------- pulsante flottante ---------- */
+.home-fab {
+  border: 1px solid var(--ink); background: var(--surface); color: var(--ink);
+  border-radius: 50%; box-shadow: none;
+}
+.home-fab:hover { background: var(--ink); color: var(--paper); }
+
+/* ---------- schermata di accesso ---------- */
+.accesso-box { border-radius: 22px; padding: 30px; }
+.accesso-box h1 { font-size: clamp(24px, 4vw, 32px); }
+.accesso-link {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .14em;
+}
+
+/* Sul telefono i pulsanti restano toccabili e la barra non va a capo. */
+@media (max-width: 560px) {
+  nav { padding: 8px 16px 10px; }
+  button, .ch-nav-btn, .tv-nav-btn { min-height: 42px; }
+  .home-card { padding: 18px; }
+  .home-card::after { top: 16px; right: 18px; }
+}
+
+/* ---------- le foto ----------
+   "Tutto in scala di grigi" vale anche per le immagini che arrivano da fuori
+   (le foto delle ricette, le locandine, le opere del Met, le miniature dei
+   video): a colori sarebbero l'unica macchia di colore in una pagina che non
+   ne ha nessuna. Il grigio le tiene dentro il sistema, e la foto resta
+   riconoscibile per forma e contrasto. */
+.card-photo img, .detail-photo img, .ric-trovata img, .tv-opera img,
+.arte-grande-figura img, .cinema-poster, .cinema-mini-poster,
+.storage-thumb img, .photo-field img, .tv-video-thumb img {
+  filter: grayscale(1) contrast(1.03);
+}
+
+/* ---------- testi di servizio in monospazio ----------
+   Il giorno scelto nel calendario e la settimana del piano sono dati, non
+   prosa: stessa voce delle altre etichette. */
+.cal-giorno-head h3, #week-label, .home-oggi .oggi-data {
+  font-family: var(--font-mono); text-transform: uppercase;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .14em;
+}
+
+/* ---------- collegamenti ----------
+   Senza una regola, il browser colora i link di blu — l'unico colore della
+   pagina. Qui sono inchiostro con una sottolineatura sottile, che e' il segno
+   del sistema per "questo si tocca". */
+a {
+  color: var(--ink); text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+a:hover { text-decoration-color: var(--ink); }
+
+/* ---------- l'intestazione della home sul telefono ----------
+   Icona e titolo stanno su una riga sola, e a 390px «MAGGIORDOMO» a 34px non ci
+   sta accanto a un'icona di 68px: la riga esce dal riquadro e, essendo centrata,
+   sborda da **entrambi** i lati — l'icona tagliata a sinistra, il titolo a
+   destra. Sul telefono si mettono in colonna: l'icona sopra, il nome sotto. */
+@media (max-width: 560px) {
+  .home-hero h1 { font-size: clamp(28px, 8.4vw, 40px); }
+  .home-hero h1.con-icona { flex-direction: column; gap: 10px; }
+  .home-hero .icona-app { width: 1.7em; height: 1.7em; }
+}
+
+/* L'animazione d'ingresso dei paragrafi e' della home: dentro un modulo che si
+   apre faceva scorrere il testo sotto le etichette per mezzo secondo. */
+.accesso-form .home-lead, .accesso-form h1 { animation: none; }

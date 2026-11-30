@@ -21,6 +21,8 @@ function $(sel) {
   return { innerHTML: '', classList: { add() {}, remove() {} } };
 }
 function esc(s) { return String(s); }
+function ico() { return ''; }
+function senzaEmoji(s) { return String(s ?? ''); }
 function iso(d) { return '2026-10-02'; }
 function statoScadenza() { return { testo: '—', classe: 'scad-niente' }; }
 async function api(url) {
@@ -62,6 +64,8 @@ function $(sel) {
   return { innerHTML: '' };
 }
 function esc(s) { return String(s ?? ''); }
+function ico() { return ''; }
+function senzaEmoji(s) { return String(s ?? ''); }
 const NOTIZIE = %s;
 async function api() { return { notizie: NOTIZIE }; }
 """ % json.dumps(notizie)
@@ -109,6 +113,8 @@ function $(sel) {
   return { innerHTML: '' };
 }
 function esc(s) { return String(s); }
+function ico() { return ''; }
+function senzaEmoji(s) { return String(s ?? ''); }
 async function api() { return { notizie: [] }; }
 """
     coda = "\nrenderHomeNotizie().then(() => console.log(JSON.stringify(stato)));"

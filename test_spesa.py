@@ -329,7 +329,8 @@ def test_la_scheda_ha_il_pulsante_e_il_logo(client):
     js = client.get("/static/app.js").get_data(as_text=True)
     assert "shop-share" in client.get("/static/index.html").get_data(as_text=True)
     codice = _estrai_funzione_js(js, "schedaSpesaHtml")
-    preludio = "function esc(s) { return String(s ?? ''); }\n"
+    preludio = ("function esc(s) { return String(s ?? ''); }\n"
+                "function ico() { return ''; }\n")
     dati = json.dumps({
         "titolo": "Spesa di lunedi 14 settembre",
         "sottotitolo": "tutto quello che serve lunedi 14 settembre",

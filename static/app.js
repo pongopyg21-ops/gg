@@ -4,6 +4,24 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* Un'icona dell'interfaccia: un `<use>` dello sprite in `index.html`. Sono
+   disegni a tratto, non emoji — un'emoji arriva a colori dal sistema e cambia da
+   un dispositivo all'altro, mentre qui tutto e' in scala di grigi e il colore
+   viene da `currentColor`. */
+/* Un titolo che arriva da fuori (un video di YouTube, un articolo) puo'
+   contenere emoji: in un'interfaccia di soli grigi stonano, e qui si tolgono.
+   Restano i segni di punteggiatura e le lettere accentate. */
+function senzaEmoji(testo) {
+  return String(testo ?? '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function ico(nome, classe = '') {
+  return `<svg class="ico${classe ? ' ' + classe : ''}" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
+}
+
 async function api(url, options = {}) {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -99,6 +117,9 @@ let MEALS = [];
 let meta = { units: [], categories: [], meals: [], allergens: [] };
 let recipesCache = [];
 let profile = null;
+// vero solo nel giro che segue la creazione di una casa: li' si mostrano le
+// domande iniziali invece della home
+let casaAppenaCreata = false;
 // etichette italiane delle chiavi allergene, per mostrare i nomi per esteso
 let allergenLabels = {};
 let weekStart = startOfWeek(new Date());
@@ -133,25 +154,18 @@ async function applicaPasti(n) {
    a un'area (`data-section`): aprendo un'area si mostrano solo le sue, così
    le aree restano separate invece di mischiarsi in un'unica barra piena di voci. */
 const SEZIONI = {
-  // La Cucina ha una pentola sul fuoco al posto dell'emoji: e' l'area
-  // principale e la si riconosce a colpo d'occhio. Il disegno e' piatto e senza
-  // fondo, come le emoji delle altre aree, che restano quelle.
-  cucina:   { titolo: 'Cucina',   icona: '/static/icons/cucina.svg', prima: 'plan' },
-  progetti: { titolo: '\u{1F4CB} Appunti', prima: 'progetti' },
-  faq:      { titolo: '\u{1F4CC} FAQ',      prima: 'faq' },
-  tv:       { titolo: '\u{1F4FA} TV',       prima: 'intrattenimento' },
-  gym:      { titolo: '\u{1F3CB}\u{FE0F} GYM', prima: 'gym' },
+  cucina:   { titolo: 'Cucina',   icona: 'cucina', prima: 'plan' },
+  progetti: { titolo: 'Appunti',  icona: 'appunti', prima: 'progetti' },
+  faq:      { titolo: 'FAQ',      icona: 'faq', prima: 'faq' },
+  tv:       { titolo: 'TV',       icona: 'tv', prima: 'intrattenimento' },
+  gym:      { titolo: 'GYM',      icona: 'gym', prima: 'gym' },
 };
 
 function apriSezione(nome) {
   const cfg = SEZIONI[nome];
   if (!cfg) return;
   const titolo = $('#app-title');
-  if (cfg.icona) {
-    titolo.innerHTML = `<img class="icona-titolo" src="${cfg.icona}" alt="" aria-hidden="true">${esc(cfg.titolo)}`;
-  } else {
-    titolo.textContent = cfg.titolo;
-  }
+  titolo.innerHTML = `${ico(cfg.icona, 'ico-titolo')}${esc(cfg.titolo)}`;
   titolo.dataset.sezione = nome;
   document.title = `${cfg.titolo} · Il Maggiordomo`;
   // solo le schede dell'area aperta
@@ -262,7 +276,7 @@ function disegnaTv(d) {
                 allowfullscreen></iframe>
       </div>
       <div class="tv-video-info">
-        <span class="tv-video-titolo">${esc(v.titolo)}</span>
+        <span class="tv-video-titolo">${esc(senzaEmoji(v.titolo))}</span>
         <span class="tv-video-sotto">${esc(v.autore || '')}${v.data ? ` · ${esc(v.data)}` : ''}</span>
       </div>
     </article>`).join('')
@@ -273,8 +287,8 @@ function disegnaTv(d) {
   $('#tv-notizie').innerHTML = notizie.length ? notizie.map((n) => `
     <article class="tv-notizia">
       <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">
-        <span class="tv-notizia-titolo">${esc(n.titolo)}</span>
-        ${n.sommario ? `<span class="tv-notizia-sommario">${esc(n.sommario)}</span>` : ''}
+        <span class="tv-notizia-titolo">${esc(senzaEmoji(n.titolo))}</span>
+        ${n.sommario ? `<span class="tv-notizia-sommario">${esc(senzaEmoji(n.sommario))}</span>` : ''}
         <span class="tv-notizia-fonte">${esc(n.fonte || '')}${
           n.data ? ` · ${esc(n.data.slice(0, 10))}` : ''} · apri la fonte ↗</span>
       </a>
@@ -429,6 +443,10 @@ $('#tv-quiz').addEventListener('click', async (e) => {
   domanda.querySelectorAll('.tv-risposta').forEach((b) => {
     if (b === scelta) b.classList.add(giusta ? 'giusta' : 'sbagliata');
     else if (b.dataset.giusta === '1') b.classList.add('giusta');
+    // In una tavolozza di soli grigi il colore non basta a distinguere giusto e
+    // sbagliato: la risposta presa porta un segno, e la giusta si riempie.
+    if (b.classList.contains('giusta')) b.insertAdjacentHTML('afterbegin', ico('check', 'ico-mini'));
+    else if (b.classList.contains('sbagliata')) b.insertAdjacentHTML('afterbegin', ico('close', 'ico-mini'));
     b.disabled = true;
   });
   if (!giusta) return;
@@ -525,7 +543,7 @@ function disegnaGym(d) {
                 allowfullscreen></iframe>
       </div>
       <div class="tv-video-info">
-        <span class="tv-video-titolo">${esc(v.titolo)}</span>
+        <span class="tv-video-titolo">${esc(senzaEmoji(v.titolo))}</span>
         <span class="tv-video-sotto">${esc(v.autore || '')}${v.data ? ` · ${esc(v.data)}` : ''}</span>
       </div>
     </article>`).join('')
@@ -650,7 +668,7 @@ function disegnaFilm() {
   // il voto e' un timbro sulla locandina: si legge a colpo d'occhio anche solo
   // guardando l'immagine, senza scendere nel testo
   const voto = f.voto
-    ? `<span class="cinema-voto" title="${f.voti} voti"><span class="cinema-voto-num">${esc(f.voto)}</span>★</span>`
+    ? `<span class="cinema-voto" title="${f.voti} voti"><span class="cinema-voto-num">${esc(f.voto)}</span>${ico('star', 'ico-mini')}</span>`
     : '';
   const anno = f.anno ? `<span class="cinema-anno">${esc(f.anno)}</span>` : '';
   $('#cinema-locandina').innerHTML = `
@@ -685,7 +703,7 @@ function aggiornaStella() {
   const btn = $('#cinema-preferito');
   if (btn) {
     const dentro = !!(f && f.preferito);
-    btn.textContent = dentro ? '★ Preferito' : '☆ Preferito';
+    btn.innerHTML = (dentro ? ico('star') : ico('star-o')) + ' Preferito';
     btn.classList.toggle('on', dentro);
     btn.disabled = !f;
   }
@@ -720,7 +738,7 @@ function disegnaPreferiti() {
   if (!griglia) return;
   if (!cinemaPreferiti.length) {
     griglia.innerHTML = '<p class="tv-vuoto">Nessun film preferito. Segna un film con ' +
-      '<strong>☆ Preferito</strong> e lo ritrovi qui.</p>';
+      `<strong>${ico('star-o')} Preferito</strong> e lo ritrovi qui.</p>`;
     return;
   }
   griglia.innerHTML = cinemaPreferiti.map((f) => `
@@ -729,9 +747,9 @@ function disegnaPreferiti() {
            loading="lazy" draggable="false">
       <figcaption class="cinema-mini-info">
         <span class="cinema-mini-titolo">${esc(f.titolo)}</span>
-        <span class="cinema-mini-meta">${esc(f.anno || '')}${f.voto ? ' · ★ ' + esc(String(f.voto)) : ''}</span>
+        <span class="cinema-mini-meta">${esc(f.anno || '')}${f.voto ? ' · ' + ico('star', 'ico-mini') + ' ' + esc(String(f.voto)) : ''}</span>
         <button type="button" class="cinema-mini-togli" data-id="${esc(String(f.id))}"
-                title="Togli dai preferiti">★ Togli</button>
+                title="Togli dai preferiti">${ico('star')} Togli</button>
       </figcaption>
     </figure>`).join('');
 }
@@ -924,7 +942,7 @@ async function renderPlan() {
       const bad = entry.conflicts && entry.conflicts.length;
       return `<div class="slot filled ${bad ? 'unsafe' : ''}" data-id="${entry.id}" data-recipe="${entry.recipe_id}" title="${bad ? `Attenzione: ${esc(entry.conflicts.join(', '))}` : 'Clicca per la preparazione'}">
              <span class="meal">${m} · ${entry.servings}p</span>
-             <span class="rname">${esc(entry.recipe_name)}${bad ? ' <span class="warn-icon">⚠️</span>' : ''}</span></div>`;
+             <span class="rname">${esc(entry.recipe_name)}${bad ? ' <span class="warn-icon">' + ico('warn') + '</span>' : ''}</span></div>`;
     }).join('');
     return `<div class="day ${key === today ? 'today' : ''}"><h3>${fmtDay(d)}</h3>${cells}</div>`;
   }).join('');
@@ -955,7 +973,7 @@ async function openMealPicker(date, meal) {
   if (!list.length) return toast('Crea prima una ricetta');
   showModal(`Aggiungi ${meal}`, `
     <div class="field"><label>Ricetta</label>
-      <select id="pick-recipe">${list.map((r) => `<option value="${r.id}">${esc(r.name)}${r.conflicts.length ? ' ⚠️' : ''}</option>`).join('')}</select>
+      <select id="pick-recipe">${list.map((r) => `<option value="${r.id}">${esc(r.name)}${r.conflicts.length ? ' — allergeni' : ''}</option>`).join('')}</select>
     </div>
     <div id="pick-warn"></div>
     <div class="field"><label>Porzioni</label><input id="pick-serv" type="number" min="1" value="2"></div>
@@ -965,7 +983,7 @@ async function openMealPicker(date, meal) {
   const showWarn = () => {
     const r = list.find((x) => x.id === Number($('#pick-recipe').value));
     warn.innerHTML = r && r.conflicts.length
-      ? `<div class="banner"><strong>⚠️ Contiene: ${r.conflicts.map(esc).join(', ')}</strong>
+      ? `<div class="banner"><strong>${ico('warn')} Contiene: ${r.conflicts.map(esc).join(', ')}</strong>
            <p>Hai dichiarato queste restrizioni nel profilo. Puoi comunque aggiungerla.</p></div>`
       : '';
   };
@@ -1012,7 +1030,7 @@ async function openPlanPicker(ricetta, contesto = {}) {
     <div class="field"><label>Porzioni</label>
       <input id="pp-serv" type="number" min="1" value="${Number(r.servings) || 2}"></div>
     ${conflitti.length
-      ? `<div class="banner"><strong>⚠️ Contiene: ${conflitti.map(esc).join(', ')}</strong>
+      ? `<div class="banner"><strong>${ico('warn')} Contiene: ${conflitti.map(esc).join(', ')}</strong>
            <p>Hai dichiarato queste restrizioni nel profilo. Puoi comunque aggiungerla.</p></div>`
       : ''}
     <div class="modal-foot">
@@ -1092,8 +1110,8 @@ async function renderRecipes() {
     const costo = costoRicetta(r);
     const allerg = r.allergens && r.allergens.length
       ? `<div class="allergens">Allergeni: ${r.allergens.map(esc).join(', ')}</div>` : '';
-    const warn = bad ? `<div>${r.conflicts.map((c) => `<span class="badge">⚠️ ${esc(c)}</span>`).join('')}</div>` : '';
-    const stella = r.favorite ? '<span class="fav-star" title="Ricetta preferita">★</span>' : '';
+    const warn = bad ? `<div>${r.conflicts.map((c) => `<span class="badge">${ico('warn', 'ico-mini')} ${esc(c)}</span>`).join('')}</div>` : '';
+    const stella = r.favorite ? `<span class="fav-star" title="Ricetta preferita">${ico('star')}</span>` : '';
     const foto = r.image
       ? `<figure class="card-photo" title="${esc(r.image_credit || '')}">
            <img src="/static/recipes/${encodeURIComponent(r.image)}" alt="${esc(r.name)}"
@@ -1108,7 +1126,7 @@ async function renderRecipes() {
       <div class="ings">${r.items.map((i) => `${esc(i.name)} ${i.quantity}${esc(i.unit)}`).join(' · ') || 'Nessun ingrediente'}</div>
       ${allerg}${warn}
       <div class="actions">
-        <button class="fav-toggle ${r.favorite ? 'on' : ''}" data-fav="${r.id}" title="${r.favorite ? 'Togli dalle preferite' : 'Segna come preferita'}">${r.favorite ? '★ Preferita' : '☆ Preferita'}</button>
+        <button class="fav-toggle ${r.favorite ? 'on' : ''}" data-fav="${r.id}" title="${r.favorite ? 'Togli dalle preferite' : 'Segna come preferita'}">${r.favorite ? ico('star') + ' Preferita' : ico('star-o') + ' Preferita'}</button>
         <button data-plan="${r.id}" title="Aggiungi questa ricetta al piano">+ Piano</button>
         <button data-open="${r.id}">Preparazione</button>
         <button data-edit="${r.id}">Modifica</button>
@@ -1116,7 +1134,7 @@ async function renderRecipes() {
       </div>
     </div>`;
   }).join('') || (onlyFav
-    ? '<p>Nessuna ricetta preferita. Segnane una con <strong>☆ Preferita</strong>.</p>'
+    ? `<p>Nessuna ricetta preferita. Segnane una con <strong>${ico('star-o')} Preferita</strong>.</p>`
     : '<p>Nessuna ricetta. Creane una!</p>');
 }
 
@@ -1200,7 +1218,7 @@ async function showRecipeDetail(rid, contesto = {}) {
     <ul class="detail-ings" id="rd-ings"></ul>
     <h3 class="detail-sub">Preparazione</h3>
     ${preparazione}
-    ${contesto.conflicts?.length ? `<p class="detail-unsafe">⚠️ Contiene: ${contesto.conflicts.map(esc).join(', ')}</p>` : ''}
+    ${contesto.conflicts?.length ? `<p class="detail-unsafe">${ico('warn')} Contiene: ${contesto.conflicts.map(esc).join(', ')}</p>` : ''}
     ${r.source ? `<p class="detail-source muted">Fonte: ${esc(r.source)}</p>` : ''}
     <div class="modal-foot">
       ${contesto.onRemove ? '<button id="rd-remove">Rimuovi dal piano</button>' : ''}
@@ -1273,8 +1291,8 @@ function nuovaRicetta(nomeIniziale, ingredientiIniziali) {
     ${ingredienti.length ? `<p class="hint">Gli ingredienti che hai detto sono già
       nel modulo: ${ingredienti.map((i) => esc(i.name)).join(', ')}.</p>` : ''}
     <div class="modal-foot">
-      <button id="ric-scrivi">✍️ La scrivo io</button>
-      <button id="ric-cerca" class="primary">🔎 Cercala online</button>
+      <button id="ric-scrivi">${ico('pencil')} La scrivo io</button>
+      <button id="ric-cerca" class="primary">${ico('search')} Cercala online</button>
     </div>
   `);
   // scrivendola a mano si ritrovano le dosi appena dette; cercandola online no,
@@ -1497,58 +1515,60 @@ function recipeForm(recipe, nomeIniziale, ingredientiIniziali) {
    riconosce "farina" dal simbolo prima ancora di leggerlo. Non c'e' un'icona
    per ogni alimento possibile, quindi si cerca per parola e si ripiega sulla
    categoria: meglio l'icona della categoria che nessuna icona.
+   Le icone sono i disegni dello sprite (`#i-*`), non emoji: l'emoji arriva a
+   colori dal sistema e in una tavolozza di soli grigi stonerebbe.
    Le voci sono in minuscolo e l'ordine conta: "olio di semi" deve trovare
    "olio" prima di "semi". */
 const ICONE_CATEGORIA = {
-  'Frutta e Verdura': '🥬',
-  'Carne e Pesce': '🥩',
-  'Latticini': '🧀',
-  'Dispensa': '🫙',
-  'Pane e Cereali': '🌾',
-  'Bevande': '🥤',
-  'Dolci': '🍰',
-  'Surgelati': '❄️',
-  'Altro': '📦',
+  'Frutta e Verdura': 'verdura',
+  'Carne e Pesce': 'carne',
+  'Latticini': 'latticini',
+  'Dispensa': 'barattolo',
+  'Pane e Cereali': 'cereali',
+  'Bevande': 'bevande',
+  'Dolci': 'dolci',
+  'Surgelati': 'surgelati',
+  'Altro': 'scatola',
 };
 
 const ICONE_PAROLA = [
-  ['farina', '🌾'], ['pasta', '🍝'], ['spaghett', '🍝'], ['lasagn', '🍝'],
-  ['penne', '🍝'], ['rigaton', '🍝'], ['fusill', '🍝'], ['tagliatell', '🍝'],
-  ['riso', '🍚'], ['risotto', '🍚'], ['pane', '🍞'], ['pancarr', '🍞'],
-  ['grissin', '🥖'], ['cracker', '🥖'], ['polenta', '🌽'], ['mais', '🌽'],
-  ['pomodor', '🍅'], ['passata', '🍅'], ['pelati', '🍅'], ['concentrat', '🥫'],
-  ['aglio', '🧄'], ['cipoll', '🧅'], ['scalogn', '🧅'], ['patat', '🥔'],
-  ['carota', '🥕'], ['zucchin', '🥒'], ['cetriol', '🥒'], ['melanzan', '🍆'],
-  ['peperon', '🫑'], ['insalat', '🥬'], ['spinac', '🥬'], ['verz', '🥬'],
-  ['cavol', '🥬'], ['broccol', '🥦'], ['fungh', '🍄'], ['limon', '🍋'],
-  ['arancia', '🍊'], ['mela', '🍎'], ['pera', '🍐'], ['banan', '🍌'],
-  ['fragol', '🍓'], ['uva', '🍇'], ['pesca', '🍑'], ['anguria', '🍉'],
-  ['basilic', '🌿'], ['prezzemol', '🌿'], ['rosmarin', '🌿'], ['salvia', '🌿'],
-  ['timo', '🌿'], ['origano', '🌿'], ['menta', '🌿'], ['alloro', '🌿'],
-  ['olio', '🫒'], ['oliv', '🫒'], ['aceto', '🧴'],
-  ['sale', '🧂'], ['pepe', '🧂'], ['spezi', '🧂'], ['curcuma', '🧂'],
-  ['zenzero', '🧂'], ['noce moscata', '🧂'], ['zafferan', '🧂'],
-  ['zuccher', '🍬'], ['miele', '🍯'], ['marmellat', '🍯'], ['confettur', '🍯'],
-  ['cioccolat', '🍫'], ['cacao', '🍫'], ['biscott', '🍪'], ['dolc', '🍰'],
-  ['torta', '🍰'], ['lievit', '🥐'],
-  ['uov', '🥚'], ['latte', '🥛'], ['burro', '🧈'], ['panna', '🥛'],
-  ['yogurt', '🥛'], ['formagg', '🧀'], ['parmigian', '🧀'], ['pecorin', '🧀'],
-  ['mozzarell', '🧀'], ['ricott', '🧀'], ['gorgonzol', '🧀'], ['grana', '🧀'],
-  ['manzo', '🥩'], ['macinat', '🥩'], ['carne', '🥩'], ['pollo', '🍗'],
-  ['tacchino', '🍗'], ['salsicc', '🥓'], ['guancial', '🥓'], ['pancett', '🥓'],
-  ['prosciutt', '🥓'], ['salame', '🥓'], ['speck', '🥓'], ['bresaol', '🥓'],
-  ['pesce', '🐟'], ['tonno', '🐟'], ['salmone', '🐟'], ['merluzz', '🐟'],
-  ['gamber', '🦐'], ['vongol', '🦪'], ['cozze', '🦪'], ['calamar', '🦑'],
-  ['brodo', '🥣'], ['legum', '🫘'], ['fagiol', '🫘'], ['ceci', '🫘'],
-  ['lenticch', '🫘'], ['pisell', '🫛'], ['frutta secca', '🥜'], ['mandorl', '🥜'],
-  ['noci', '🥜'], ['nocciol', '🥜'], ['arachid', '🥜'], ['pinol', '🥜'],
-  ['acqua', '💧'], ['vino', '🍷'], ['birra', '🍺'], ['succo', '🧃'],
-  ['caffe', '☕'], ['caffè', '☕'], ['tisana', '🍵'],
-  ['gelato', '🍨'], ['surgelat', '❄️'],
-  ['sapone', '🧼'], ['deter', '🧴'], ['candeggina', '🧴'],
-  ['shampoo', '🧴'], ['spugna', '🧽'], ['carta igienic', '🧻'],
-  ['scotch', '📎'], ['pile', '🔋'], ['lampadin', '💡'], ['candela', '🕯️'],
-  ['irrigator', '🚿'], ['attrez', '🔧'], ['vite', '🔩'], ['chiod', '🔨'],
+  ['farina', 'cereali'], ['pasta', 'cereali'], ['spaghett', 'cereali'], ['lasagn', 'cereali'],
+  ['penne', 'cereali'], ['rigaton', 'cereali'], ['fusill', 'cereali'], ['tagliatell', 'cereali'],
+  ['riso', 'cereali'], ['risotto', 'cereali'], ['pane', 'cereali'], ['pancarr', 'cereali'],
+  ['grissin', 'cereali'], ['cracker', 'cereali'], ['polenta', 'cereali'], ['mais', 'cereali'],
+  ['pomodor', 'verdura'], ['passata', 'verdura'], ['pelati', 'verdura'], ['concentrat', 'barattolo'],
+  ['aglio', 'verdura'], ['cipoll', 'verdura'], ['scalogn', 'verdura'], ['patat', 'verdura'],
+  ['carota', 'verdura'], ['zucchin', 'verdura'], ['cetriol', 'verdura'], ['melanzan', 'verdura'],
+  ['peperon', 'verdura'], ['insalat', 'verdura'], ['spinac', 'verdura'], ['verz', 'verdura'],
+  ['cavol', 'verdura'], ['broccol', 'verdura'], ['fungh', 'verdura'], ['limon', 'frutta'],
+  ['arancia', 'frutta'], ['mela', 'frutta'], ['pera', 'frutta'], ['banan', 'frutta'],
+  ['fragol', 'frutta'], ['uva', 'frutta'], ['pesca', 'frutta'], ['anguria', 'frutta'],
+  ['basilic', 'verdura'], ['prezzemol', 'verdura'], ['rosmarin', 'verdura'], ['salvia', 'verdura'],
+  ['timo', 'verdura'], ['origano', 'verdura'], ['menta', 'verdura'], ['alloro', 'verdura'],
+  ['olio', 'barattolo'], ['oliv', 'barattolo'], ['aceto', 'barattolo'],
+  ['sale', 'spezie'], ['pepe', 'spezie'], ['spezi', 'spezie'], ['curcuma', 'spezie'],
+  ['zenzero', 'spezie'], ['noce moscata', 'spezie'], ['zafferan', 'spezie'],
+  ['zuccher', 'barattolo'], ['miele', 'barattolo'], ['marmellat', 'barattolo'], ['confettur', 'barattolo'],
+  ['cioccolat', 'dolci'], ['cacao', 'dolci'], ['biscott', 'dolci'], ['dolc', 'dolci'],
+  ['torta', 'dolci'], ['lievit', 'cereali'],
+  ['uov', 'latticini'], ['latte', 'latticini'], ['burro', 'latticini'], ['panna', 'latticini'],
+  ['yogurt', 'latticini'], ['formagg', 'latticini'], ['parmigian', 'latticini'], ['pecorin', 'latticini'],
+  ['mozzarell', 'latticini'], ['ricott', 'latticini'], ['gorgonzol', 'latticini'], ['grana', 'latticini'],
+  ['manzo', 'carne'], ['macinat', 'carne'], ['carne', 'carne'], ['pollo', 'carne'],
+  ['tacchino', 'carne'], ['salsicc', 'carne'], ['guancial', 'carne'], ['pancett', 'carne'],
+  ['prosciutt', 'carne'], ['salame', 'carne'], ['speck', 'carne'], ['bresaol', 'carne'],
+  ['pesce', 'pesce'], ['tonno', 'pesce'], ['salmone', 'pesce'], ['merluzz', 'pesce'],
+  ['gamber', 'pesce'], ['vongol', 'pesce'], ['cozze', 'pesce'], ['calamar', 'pesce'],
+  ['brodo', 'barattolo'], ['legum', 'barattolo'], ['fagiol', 'barattolo'], ['ceci', 'barattolo'],
+  ['lenticch', 'barattolo'], ['pisell', 'verdura'], ['frutta secca', 'barattolo'], ['mandorl', 'barattolo'],
+  ['noci', 'barattolo'], ['nocciol', 'barattolo'], ['arachid', 'barattolo'], ['pinol', 'barattolo'],
+  ['acqua', 'bevande'], ['vino', 'bevande'], ['birra', 'bevande'], ['succo', 'bevande'],
+  ['caffe', 'bevande'], ['caffè', 'bevande'], ['tisana', 'bevande'],
+  ['gelato', 'surgelati'], ['surgelat', 'surgelati'],
+  ['sapone', 'pulizia'], ['deter', 'pulizia'], ['candeggina', 'pulizia'],
+  ['shampoo', 'pulizia'], ['spugna', 'pulizia'], ['carta igienic', 'pulizia'],
+  ['scotch', 'ferramenta'], ['pile', 'ferramenta'], ['lampadin', 'ferramenta'], ['candela', 'ferramenta'],
+  ['irrigator', 'ferramenta'], ['attrez', 'ferramenta'], ['vite', 'ferramenta'], ['chiod', 'ferramenta'],
 ];
 
 /* Parole che valgono solo da sole, mai dentro un'altra.
@@ -1557,11 +1577,12 @@ const ICONE_PAROLA = [
    servono: "te" e "te nero" sono bevande. Qui la ricerca e' sulla parola intera,
    tutto il resto sulla parte di parola ("pomodor" trova "pomodori"). */
 const ICONE_PAROLA_INTERA = ['te', 'tè', 'the'].map(
-  (p) => [new RegExp(`(^|[^a-zàèéìòù])${p}([^a-zàèéìòù]|$)`, 'i'), '🍵'],
+  (p) => [new RegExp(`(^|[^a-zàèéìòù])${p}([^a-zàèéìòù]|$)`, 'i'), 'bevande'],
 );
 
-/** L'icona di un alimento: per parola del nome, altrimenti per categoria. */
-function iconaAlimento(nome, categoria) {
+/** La chiave dell'icona di un alimento: per parola del nome, altrimenti per
+    categoria. La chiave si stampa come `#i-<chiave>` (vedi `iconaAlimento`). */
+function chiaveIconaAlimento(nome, categoria) {
   const n = (nome || '').toLowerCase();
   // prima le parole che valgono da sole, poi quelle che valgono anche in parte
   for (const [espressione, icona] of ICONE_PAROLA_INTERA) {
@@ -1570,7 +1591,12 @@ function iconaAlimento(nome, categoria) {
   for (const [parola, icona] of ICONE_PAROLA) {
     if (n.includes(parola)) return icona;
   }
-  return ICONE_CATEGORIA[categoria] || '📦';
+  return ICONE_CATEGORIA[categoria] || 'scatola';
+}
+
+/** L'icona di un alimento, gia' come SVG dello sprite. */
+function iconaAlimento(nome, categoria) {
+  return ico(chiaveIconaAlimento(nome, categoria), 'ico-alimento');
 }
 
 let pantryCache = [];
@@ -1619,7 +1645,7 @@ function renderPantryTable() {
                aria-label="Scadenza di ${esc(i.name)}">
         <span class="scad-testo ${scad.classe}">${esc(scad.testo)}</span>
       </td>
-      <td><button data-del="${i.id}" title="Togli dalla dispensa" aria-label="Togli ${esc(i.name)} dalla dispensa">🗑</button></td>
+      <td><button data-del="${i.id}" title="Togli dalla dispensa" aria-label="Togli ${esc(i.name)} dalla dispensa">${ico('trash')}</button></td>
     </tr>`;
   }).join('') || '<tr><td colspan="5">Dispensa vuota</td></tr>';
 }
@@ -1650,7 +1676,7 @@ async function renderSuggerimenti() {
   }
   const schede = dati.suggerimenti.map((s) => {
     const stato = s.pronta
-      ? '<span class="sug-pronta">✓ hai tutto</span>'
+      ? `<span class="sug-pronta">${ico('check', 'ico-mini')} hai tutto</span>`
       : `<span class="sug-manca">${s.mancanti === 1
           ? `manca 1 ingrediente su ${s.totale}`
           : `mancano ${s.mancanti} ingredienti su ${s.totale}`}</span>`;
@@ -1662,7 +1688,7 @@ async function renderSuggerimenti() {
         `${altri > 0 ? ` e altri ${altri}` : ''}</div>`;
     // chi consuma scorte in scadenza: e' il motivo per cui sta in cima
     const scade = (s.scadono && s.scadono.length)
-      ? `<div class="sug-scade">⏳ Da consumare: ${s.scadono.map(esc).join(', ')}</div>`
+      ? `<div class="sug-scade">${ico('clock', 'ico-mini')} Da consumare: ${s.scadono.map(esc).join(', ')}</div>`
       : '';
     return `
       <div class="sug-card" data-recipe="${s.id}">
@@ -1758,7 +1784,7 @@ async function renderShopping() {
           <input type="checkbox" data-check="${i.id}" ${i.checked ? 'checked' : ''}>
           <span class="name">${esc(i.name)}${pantryNote(i.pantry)}${dayNote(i)}</span>
           <span class="qty">${esc(itemQty(i))}</span>
-          <button data-del="${i.id}">🗑</button>
+          <button data-del="${i.id}" title="Togli dalla lista" aria-label="Togli ${esc(i.name)}">${ico('trash')}</button>
         </div>`).join('')}
     </div>`).join('') || `<p>${shopDay
       ? 'Niente da comprare per questo giorno.'
@@ -1820,8 +1846,8 @@ function renderPerishHint(items) {
   if (!freschi.length) { hint.hidden = true; return; }
   hint.hidden = false;
   hint.textContent = shopDay
-    ? `🧊 ${freschi.length} voci deperibili in questo giorno: comprale il giorno stesso se puoi.`
-    : `🧊 ${freschi.length} voci deperibili (frutta e verdura, carne e pesce, latticini): ` +
+    ? `${ico('surgelati', 'ico-mini')} ${freschi.length} voci deperibili in questo giorno: comprale il giorno stesso se puoi.`
+    : `${ico('surgelati', 'ico-mini')} ${freschi.length} voci deperibili (frutta e verdura, carne e pesce, latticini): ` +
       `comprale più vicino al giorno in cui servono, non tutte a inizio settimana.`;
 }
 
@@ -1998,9 +2024,9 @@ function schedaSpesaHtml(d) {
       }).join('')}</ul>
     </section>`).join('');
 
-  const nota = d.nota ? `<p class="nota">📝 ${esc(d.nota)}</p>` : '';
+  const nota = d.nota ? `<p class="nota">${ico('pencil', 'ico-mini')} ${esc(d.nota)}</p>` : '';
   const deperibili = d.deperibili
-    ? `<p class="avviso">🧊 ${d.deperibili} voci deperibili: comprale il giorno stesso se puoi.</p>`
+    ? `<p class="avviso">${ico('surgelati', 'ico-mini')} ${d.deperibili} voci deperibili: comprale il giorno stesso se puoi.</p>`
     : '';
   return `<!doctype html>
 <html lang="it">
@@ -2125,11 +2151,11 @@ function schedaSpesaCanvas(d) {
   let y = m + 150 * scala;
   if (d.nota) {
     c.fillStyle = '#4d6c7d'; c.font = F('400', 13.5);
-    c.fillText('📝 ' + d.nota, m + PAD, y); y += 30 * scala;
+    c.fillText(d.nota, m + PAD, y); y += 30 * scala;
   }
   if (d.deperibili) {
     c.fillStyle = '#4d6c7d'; c.font = F('400', 12.5);
-    c.fillText(`🧊 ${d.deperibili} voci deperibili: comprale il giorno stesso.`, m + PAD, y);
+    c.fillText(`${d.deperibili} voci deperibili: comprale il giorno stesso.`, m + PAD, y);
     y += 30 * scala;
   }
 
@@ -2249,7 +2275,7 @@ let progetti = [];
 
 function stelle(n) {
   // la stella piena e' un carattere, non un'immagine: resta nitida a ogni zoom
-  return '★'.repeat(n) + '☆'.repeat(5 - n);
+  return ico('star', 'ico-mini').repeat(n) + ico('star-o', 'ico-mini').repeat(5 - n);
 }
 
 function fmtData(iso) {
@@ -2272,7 +2298,7 @@ async function renderProgetti() {
 
   if (!progetti.length) {
     $('#pr-list').innerHTML = `<div class="empty-state">
-        <span class="empty-emoji">📋</span>
+        <span class="empty-ico" aria-hidden="true">${ico('appunti', 'ico-grande')}</span>
         <h2>${tutti.length ? 'Nessun appunto aperto' : 'Nessun appunto'}</h2>
         <p>${tutti.length
           ? 'Tutti gli appunti sono conclusi. Spunta "Mostra conclusi" per rivederli.'
@@ -2285,17 +2311,17 @@ async function renderProgetti() {
     <article class="project-card ${p.done ? 'done' : ''}" data-id="${p.id}">
       <div class="project-head">
         <button class="project-check ${p.done ? 'on' : ''}" data-act="done"
-          title="${p.done ? 'Riapri' : 'Segna come concluso'}">${p.done ? '✓' : ''}</button>
+          title="${p.done ? 'Riapri' : 'Segna come concluso'}">${p.done ? ico('check') : ''}</button>
         <div class="project-main">
           <h3 class="project-title">${esc(p.title)}</h3>
           <div class="project-meta">
             <span class="project-stars" title="Priorità ${p.priority} di 5">${stelle(p.priority)}</span>
-            ${periodoProgetto(p) ? `<span class="project-dates">📅 ${periodoProgetto(p)}</span>` : ''}
+            ${periodoProgetto(p) ? `<span class="project-dates">${ico('cal', 'ico-mini')} ${periodoProgetto(p)}</span>` : ''}
           </div>
         </div>
         <div class="project-actions">
-          <button data-act="edit" title="Modifica">✏️</button>
-          <button data-act="del" title="Elimina">🗑️</button>
+          <button data-act="edit" title="Modifica">${ico('pencil')}</button>
+          <button data-act="del" title="Elimina">${ico('trash')}</button>
         </div>
       </div>
       ${p.description ? `<p class="project-desc">${esc(p.description)}</p>` : ''}
@@ -2402,7 +2428,7 @@ function renderCalAvvisi() {
   const inRitardo = voci.filter((v) => v.stato.in_ritardo);
   $('#cal-avvisi').innerHTML = `
     <div class="cal-alert">
-      <span class="cal-alert-icona" aria-hidden="true">🔔</span>
+      <span class="cal-alert-icona" aria-hidden="true">${ico('bell')}</span>
       <div class="cal-alert-testo">
         <strong>${voci.length === 1 ? 'Un impegno' : `${voci.length} impegni`} da ricordare</strong>
         <span>${inRitardo.length
@@ -2416,7 +2442,7 @@ function renderCalAvvisi() {
         <span class="cal-avviso-quando">${esc(v.quando_detto)}</span>
         <span class="cal-avviso-titolo">${esc(v.title)}</span>
         ${v.time ? `<span class="cal-avviso-ora">${esc(v.time)}</span>` : ''}
-        <button class="ghost cal-avviso-ok" data-ok="${v.id}" title="Segna come fatto">✓</button>
+        <button class="ghost cal-avviso-ok" data-ok="${v.id}" title="Segna come fatto">${ico('check')}</button>
       </li>`).join('')}</ul>`;
 }
 
@@ -2470,20 +2496,20 @@ function rigaImpegno(a) {
   return `
     <li class="cal-riga${a.done ? ' done' : ''}" data-id="${a.id}">
       <button class="cal-check${a.done ? ' on' : ''}" data-act="done"
-        title="${a.done ? 'Riapri' : 'Segna come fatto'}">${a.done ? '✓' : ''}</button>
+        title="${a.done ? 'Riapri' : 'Segna come fatto'}">${a.done ? ico('check') : ''}</button>
       <span class="cal-bar" style="background:var(${col})"></span>
       <div class="cal-riga-main">
         <span class="cal-riga-titolo">${esc(a.title)}</span>
         <span class="cal-riga-meta">
           <span class="cal-tag" style="border-color:var(${col})">${esc(a.category_label)}</span>
-          ${a.time ? `<span class="cal-ora">🕒 ${esc(a.time)}</span>` : '<span class="cal-ora">tutto il giorno</span>'}
-          ${a.reminder_days ? `<span class="cal-prom">🔔 ${esc(etichettaPromemoria(a.reminder_days))}</span>` : ''}
+          ${a.time ? `<span class="cal-ora">${ico('clock', 'ico-mini')} ${esc(a.time)}</span>` : '<span class="cal-ora">tutto il giorno</span>'}
+          ${a.reminder_days ? `<span class="cal-prom">${ico('bell', 'ico-mini')} ${esc(etichettaPromemoria(a.reminder_days))}</span>` : ''}
         </span>
         ${a.notes ? `<p class="cal-note">${esc(a.notes)}</p>` : ''}
       </div>
       <div class="cal-azioni">
-        <button data-act="edit" title="Modifica">✏️</button>
-        <button data-act="del" title="Elimina">🗑️</button>
+        <button data-act="edit" title="Modifica">${ico('pencil')}</button>
+        <button data-act="del" title="Elimina">${ico('trash')}</button>
       </div>
     </li>`;
 }
@@ -2655,7 +2681,7 @@ async function controllaPromemoria() {
     if (stato.chiavi.includes(chiave)) return;
     const corpo = [a.quando_detto, a.time].filter(Boolean).join(' · ');
     try {
-      new Notification(`📆 ${a.title}`, { body: corpo || 'Promemoria', tag: chiave });
+      new Notification(a.title, { body: corpo || 'Promemoria', tag: chiave });
       segnaAvvisato(stato, chiave);
     } catch (_e) { /* un browser senza notifiche non deve rompere il resto */ }
   });
@@ -2721,7 +2747,7 @@ async function renderMagazzino() {
 
   if (!magazzinoDati.length) {
     $('#st-list').innerHTML = `<div class="empty-state">
-        <span class="empty-emoji">📦</span>
+        <span class="empty-ico" aria-hidden="true">${ico('magazzino', 'ico-grande')}</span>
         <h2>${tutti.length ? 'Nessun risultato' : 'Magazzino vuoto'}</h2>
         <p>${tutti.length
           ? 'Nessuna voce corrisponde al filtro.'
@@ -2739,7 +2765,7 @@ async function renderMagazzino() {
           <h3 class="storage-name">${esc(v.name)}</h3>
           <div class="storage-meta">
             <span class="storage-tag">${esc(v.category)}</span>
-            <span class="storage-place">📍 ${esc(v.place)}</span>
+            <span class="storage-place">${ico('pin', 'ico-mini')} ${esc(v.place)}</span>
           </div>
         </div>
         <div class="storage-qty">
@@ -2747,11 +2773,11 @@ async function renderMagazzino() {
           <span class="storage-unit">${esc(v.unit)}</span>
         </div>
         <div class="project-actions">
-          <button data-act="edit" title="Modifica">✏️</button>
-          <button data-act="del" title="Elimina">🗑️</button>
+          <button data-act="edit" title="Modifica">${ico('pencil')}</button>
+          <button data-act="del" title="Elimina">${ico('trash')}</button>
         </div>
       </div>
-      ${v.low ? '<p class="storage-alert">⚠️ Sta finendo</p>' : ''}
+      ${v.low ? `<p class="storage-alert">${ico('warn', 'ico-mini')} Sta finendo</p>` : ''}
       ${v.notes ? `<p class="storage-notes">${esc(v.notes)}</p>` : ''}
     </article>`).join('');
 }
@@ -2929,7 +2955,7 @@ function faqRiga(v) {
   return `
     <div class="faq-item${nascosta ? ' hidden-value' : ''}" data-faq="${v.id}">
       <div class="faq-item-head">
-        <span class="faq-q">${v.pinned ? '<span class="faq-pin" title="In evidenza">★</span>' : ''}${esc(v.question)}</span>
+        <span class="faq-q">${v.pinned ? `<span class="faq-pin" title="In evidenza">${ico('star', 'ico-mini')}</span>` : ''}${esc(v.question)}</span>
         <span class="faq-cat">${esc(v.category_label || '')}</span>
       </div>
       <div class="faq-a">${nascosta
@@ -3024,12 +3050,12 @@ async function renderFaq() {
     const puo = bioDisponibile();
     blocco.innerHTML = `
       <div class="cass-chiusa">
-        <p class="cass-titolo">🔒 Informazioni protette</p>
+        <p class="cass-titolo">${ico('lock')} Informazioni protette</p>
         <p class="hint">Qui ci sono anche dati riservati — password, codici, PIN.
           Si aprono con <strong>Face ID o l'impronta</strong>, e si richiudono da
           soli dopo ${cassStato.chiusura_minuti} minut${cassStato.chiusura_minuti === 1 ? 'o' : 'i'}.</p>
         <div class="row">
-          <button id="cass-bio-apri" class="primary" type="button"${puo ? '' : ' disabled'}>🔒 Sblocca con Face ID / impronta</button>
+          <button id="cass-bio-apri" class="primary" type="button"${puo ? '' : ' disabled'}>${ico('lock')} Sblocca con Face ID / impronta</button>
         </div>
         ${puo ? '' : '<p class="faq-note">Questo dispositivo non ha un sensore. Apri l\'app da un dispositivo con Face ID o impronta per consultare le informazioni.</p>'}
         <p class="hint"><a href="#" id="cass-frase-link">Promemoria e chiusura</a></p>
@@ -3040,8 +3066,8 @@ async function renderFaq() {
   }
   stato.innerHTML = `
     <div class="cass-aperta">
-      <span>🔓 FAQ aperte</span>
-      <button id="cass-chiudi" class="ghost" type="button">🔒 Chiudi</button>
+      <span>${ico('unlock')} FAQ aperte</span>
+      <button id="cass-chiudi" class="ghost" type="button">${ico('lock')} Chiudi</button>
       <a href="#" id="cass-frase-link">Promemoria e chiusura</a>
     </div>`;
   $('#cass-chiudi').addEventListener('click', chiudiCassaforte);
@@ -3111,7 +3137,7 @@ function disegnaFaq() {
   if (!faqDati.totale) {
     $('#faq-list').innerHTML = `
       <div class="empty-state">
-        <span class="empty-emoji">📌</span>
+        <span class="empty-ico" aria-hidden="true">${ico('faq', 'ico-grande')}</span>
         <h2>Ancora nessuna voce</h2>
         <p>Aggiungi le informazioni che non ricordi mai: la password del Wi-Fi,
           gli indirizzi che cerchi spesso, i numeri utili, i codici d'accesso.
@@ -3327,7 +3353,7 @@ async function renderProfile() {
   const custom = declared.filter((t) => !known.some((a) =>
     a.key.toLowerCase() === t.toLowerCase() || a.label.toLowerCase() === t.toLowerCase()));
   $('#pf-custom').innerHTML = custom
-    .map((t) => `<button class="chip on" data-term="${esc(t)}">${esc(t)} ✕</button>`).join('');
+    .map((t) => `<button class="chip on" data-term="${esc(t)}">${esc(t)} ${ico('close', 'ico-mini')}</button>`).join('');
 
   // le preferite si salvano subito, come gli altri controlli del profilo
   const favBox = $('#pf-favorites');
@@ -3507,7 +3533,7 @@ function favoritesPicker(box, recipes, selected, onChange) {
     const list = recipes.filter((r) => r.name.toLowerCase().includes(q));
     chips.innerHTML = list.map((r) => `
       <button class="chip ${chosen.has(r.id) ? 'on' : ''}" data-fav="${r.id}">
-        ${chosen.has(r.id) ? '★' : '☆'} ${esc(r.name)}${r.conflicts && r.conflicts.length ? ' ⚠️' : ''}
+        ${chosen.has(r.id) ? ico('star') : ico('star-o')} ${esc(r.name)}${r.conflicts && r.conflicts.length ? ' ' + ico('warn') : ''}
       </button>`).join('') || '<p class="muted">Nessuna ricetta trovata.</p>';
     count.textContent = chosen.size
       ? `${chosen.size} ${chosen.size === 1 ? 'ricetta scelta' : 'ricette scelte'}`
@@ -3663,7 +3689,7 @@ async function openOnboarding() {
         </div>
         <div id="ob-custom" class="chips"></div>
       </div>
-      <div class="banner"><strong>⚠️ Controlli indicativi</strong>
+      <div class="banner"><strong>${ico('warn')} Controlli indicativi</strong>
         <p>Le allerte derivano dal nome degli ingredienti e non sostituiscono la lettura
         dell'etichetta né il parere del medico.</p></div>
       <div class="modal-foot">
@@ -3680,7 +3706,7 @@ async function openOnboarding() {
         `<button class="chip ${bozza.selected.includes(a.key) ? 'on' : ''}" data-key="${a.key}">${esc(a.label)}</button>`).join('');
     };
     const drawCustom = () => {
-      $('#ob-custom').innerHTML = bozza.custom.map((t) => `<button class="chip on" data-rm="${esc(t)}">${esc(t)} ✕</button>`).join('');
+      $('#ob-custom').innerHTML = bozza.custom.map((t) => `<button class="chip on" data-rm="${esc(t)}">${esc(t)} ${ico('close', 'ico-mini')}</button>`).join('');
     };
     drawChips();
     drawCustom();
@@ -3769,16 +3795,16 @@ async function openOnboarding() {
    non sa ancora cosa cercare e le sezioni da sole non lo dicono. */
 function mostraBenvenuto() {
   const punti = [
-    { ico: '🍽', titolo: 'Cucina', testo: 'Piano dei pasti, ricette già pronte e una lista della spesa che si calcola da sola.' },
-    { ico: '📋', titolo: 'Appunti', testo: 'Lavori in corso, calendario degli impegni e magazzino di quello che si tiene in casa.' },
-    { ico: '📌', titolo: 'FAQ', testo: 'Wi-Fi, contatti, codici: le informazioni utili sempre a portata di mano.' },
-    { ico: '📺', titolo: 'TV e GYM', testo: 'Playlist video e allenamento, con le notizie filtrate sui tuoi interessi.' },
+    { ico: 'cucina', titolo: 'Cucina', testo: 'Piano dei pasti, ricette già pronte e una lista della spesa che si calcola da sola.' },
+    { ico: 'appunti', titolo: 'Appunti', testo: 'Lavori in corso, calendario degli impegni e magazzino di quello che si tiene in casa.' },
+    { ico: 'faq', titolo: 'FAQ', testo: 'Wi-Fi, contatti, codici: le informazioni utili sempre a portata di mano.' },
+    { ico: 'tv', titolo: 'TV e GYM', testo: 'Playlist video e allenamento, con le notizie filtrate sui tuoi interessi.' },
   ];
   showModal('Benvenuto nel tuo Maggiordomo', `
     <p class="lead">La casa è pronta. Ecco cosa puoi fare — lo ritrovi tutto
     dalla <strong>home</strong>.</p>
     <ul class="welcome-list">
-      ${punti.map((p) => `<li><span class="welcome-ico" aria-hidden="true">${p.ico}</span>
+      ${punti.map((p) => `<li><span class="welcome-ico" aria-hidden="true">${ico(p.ico)}</span>
         <span><strong>${p.titolo}</strong> — ${p.testo}</span></li>`).join('')}
     </ul>
     <div class="modal-foot">
@@ -4109,7 +4135,7 @@ async function renderHomeOggi() {
   const [pasti, appuntamenti, dispensa, domaniApp] = esiti;
 
   const pastiHtml = pasti.length
-    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">🍽</span>
+    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">${ico('cucina')}</span>
          <span class="oggi-txt">Oggi si mangia: <strong>${
            pasti.map((p) => `${esc(p.recipe_name)} <span class="oggi-meal">(${esc(p.meal)})</span>`).join(', ')
          }</strong></span></div>`
@@ -4123,7 +4149,7 @@ async function renderHomeOggi() {
   const unaVoce = (a) =>
     `<strong>${esc(a.title)}</strong>${a.quando_detto ? ` — ${esc(a.quando_detto)}` : ''}`;
   const appHtml = avvisi.length
-    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">📆</span>
+    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">${ico('cal')}</span>
          <span class="oggi-txt">${avvisi.slice(0, 3).map(unaVoce).join('<br>')}${
            avvisi.length > 3 ? `<br>e altri ${avvisi.length - 3}` : ''}</span></div>`
     : '';
@@ -4133,7 +4159,7 @@ async function renderHomeOggi() {
   // Una riga sola, per non raddoppiare il riquadro «Domani» piu' sotto.
   const impegniDomani = (domaniApp?.appointments || []).filter((a) => !a.done);
   const domaniHtml = impegniDomani.length
-    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">🔜</span>
+    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">${ico('arrow-ur')}</span>
          <span class="oggi-txt">Domani: ${impegniDomani.slice(0, 3).map((a) =>
            `<strong>${esc(a.title)}</strong>${a.time ? ` alle ${esc(a.time)}` : ''}`
          ).join(', ')}${impegniDomani.length > 3 ? ` e altri ${impegniDomani.length - 3}` : ''}</span></div>`
@@ -4146,7 +4172,7 @@ async function renderHomeOggi() {
     return s.classe === 'scad-oltre' || s.classe === 'scad-vicino';
   });
   const scadHtml = inScadenza.length
-    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">⏳</span>
+    ? `<div class="oggi-riga"><span class="oggi-ico" aria-hidden="true">${ico('clock')}</span>
          <span class="oggi-txt">In dispensa sta per scadere: <strong>${
            inScadenza.slice(0, 4).map((v) => esc(v.name)).join(', ')
          }</strong>${inScadenza.length > 4 ? ` e altri ${inScadenza.length - 4}` : ''}</span></div>`
@@ -4253,7 +4279,7 @@ async function renderHomeNotizie() {
   $('#home-notizie-elenco').innerHTML = inHome.map((n) => `
     <article class="tv-notizia">
       <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">
-        <span class="tv-notizia-titolo">${esc(n.titolo)}</span>
+        <span class="tv-notizia-titolo">${esc(senzaEmoji(n.titolo))}</span>
         <span class="tv-notizia-fonte">${esc(n.fonte || '')}${
           n.data ? ` · ${esc(n.data.slice(0, 10))}` : ''} · apri la fonte ↗</span>
       </a>

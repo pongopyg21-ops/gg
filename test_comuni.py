@@ -124,7 +124,18 @@ __all__ = [
 
 BASE_APP = os.path.dirname(os.path.abspath(__file__))
 
-DB = os.path.join(tempfile.mkdtemp(), "test.db")
+# Dove vivono i dati dei test. `/tmp` va bene quasi sempre, ma su alcune macchine
+# (questo sandbox, per esempio) e' un overlay che ogni tanto risponde "disk I/O
+# error" a una scrittura appena fatta, e la suite fallisce a caso su un test
+# diverso ogni volta. `MAGGIORDOMO_TEST_TMP` sposta i file su un disco vero;
+# senza, resta il temporaneo di sistema come prima.
+_TMP_TEST = os.environ.get("MAGGIORDOMO_TEST_TMP") or None
+if _TMP_TEST:
+    os.makedirs(_TMP_TEST, exist_ok=True)
+    _BASE_TEST = tempfile.mkdtemp(dir=_TMP_TEST)
+else:
+    _BASE_TEST = tempfile.mkdtemp()
+DB = os.path.join(_BASE_TEST, "test.db")
 
 os.environ["CUCINA_DB"] = DB
 

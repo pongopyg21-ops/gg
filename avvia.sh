@@ -503,7 +503,15 @@ testa() {
   fi
   # I test sono spezzati per modulo (`test_*.py`), con fixture e helper in
   # `test_comuni.py`: pytest li raccoglie tutti dalla cartella.
-  (cd "$BASE_DIR" && "$PYTHON" -m pytest -q)
+  # I dati di prova stanno su `/workspace` quando c'e': e' un disco vero, mentre
+  # il `/tmp` di questo ambiente e' un overlay che a volte risponde "disk I/O
+  # error" a una scrittura appena fatta, e la suite falliva a caso.
+  local tmp_test=""
+  if [ -d /workspace ] && [ -w /workspace ]; then
+    tmp_test=/workspace/.tmp-test
+    rm -rf "$tmp_test"   # ogni giro lascia la sua cartella: non si accumulano
+  fi
+  (cd "$BASE_DIR" && MAGGIORDOMO_TEST_TMP="$tmp_test" "$PYTHON" -m pytest -q)
 }
 
 case "${1:-avvia}" in

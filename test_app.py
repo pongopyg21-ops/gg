@@ -465,6 +465,7 @@ function $(sel) {
   return { innerHTML: '', classList: { add() {}, remove() {} } };
 }
 function esc(s) { return String(s); }
+function ico() { return ''; }
 const VERO_DATE = Date;
 const OGGI_TS = new VERO_DATE(2026, 9, 2).getTime();
 class DataFinta extends VERO_DATE {
@@ -643,38 +644,26 @@ def test_l_intestazione_della_home_e_centrata(client):
     assert "text-align: center" in blocco
 
 def test_la_cucina_ha_la_sua_icona(client):
-    """La scheda Cucina ha un'icona sua (il cappello da chef), non il logo
-    dell'app: prima erano lo stesso disegno, quindi la scheda non si
-    distingueva. L'icona e' un file vero, e la sezione la usa. Il disegno e'
-    **piatto e su fondo trasparente**, come le emoji delle altre schede: senza,
-    sembrava una tessera col fondo colorato incollata in mezzo a simboli piatti,
-    che era l'incoerenza da correggere."""
-    import os
-    radice = os.path.dirname(os.path.abspath(app_module.__file__))
-    percorso = os.path.join(radice, "static", "icons", "cucina.svg")
-    assert os.path.isfile(percorso), "l'icona della Cucina deve esistere su disco"
-    disegno = open(percorso, encoding="utf-8").read()
-    # il cappello da chef e' il disegno nuovo (la toque col suo bordo ambra):
-    # la pentola di prima era rossa (#c1440e), che qui non c'e' piu'
-    assert "#d9b877" in disegno or "#c99f52" in disegno, \
-        "la Cucina mostra il cappello da chef (il bordo ambra), non la pentola"
-    assert "#c1440e" not in disegno, "la vecchia pentola non deve restare"
-    # la corona e' chiara e senza contorno, cosi' le tre bozze si fondono in una
-    # sola sagoma: un cappello coi bordi staccati sembrerebbe un trifoglio
-    assert "#f2ecdc" in disegno, "il cappello ha la corona chiara"
-    # il fondo trasparente e' quello che la rende coerente con le emoji: un
-    # `<rect>` di fondo a tutta tela era il riquadro che la staccava dalle altre
-    assert 'width="64" height="64" rx="14"' not in disegno, \
-        "l'icona non deve avere il riquadro di fondo: e' piatta, come le emoji"
+    """La scheda Cucina ha un'icona sua, non il logo dell'app: prima erano lo
+    stesso disegno, quindi la scheda non si distingueva.
+
+    Da quando l'interfaccia e' in scala di grigi, l'icona non e' piu' un file
+    colorato: e' un **simbolo dello sprite** (`#i-cucina`), richiamato con
+    `<use>`. Il disegno e' a tratto e prende il colore dal testo
+    (`currentColor`), quindi segue il tema senza filtri."""
     html = client.get("/").get_data(as_text=True)
+    assert '<symbol id="i-cucina"' in html, "manca il disegno della Cucina"
     card = html[html.index('data-section="cucina"'):html.index('data-section="progetti"')]
-    assert "/static/icons/cucina.svg" in card
-    assert "icona.svg" not in card, "la Cucina non usa piu' il logo dell'app"
+    assert '<use href="#i-cucina"/>' in card, "la scheda Cucina usa il suo disegno"
+    assert "icona.svg" not in card, "la Cucina non usa il logo dell'app"
     js = client.get("/static/app.js").get_data(as_text=True)
-    assert "icona: '/static/icons/cucina.svg'" in js
-    # e la resa non ritaglia piu' gli angoli, che erano del riquadro rimosso
+    assert "cucina:   { titolo: 'Cucina',   icona: 'cucina'" in js
+    # la testata dell'area disegna la stessa icona, non un'immagine
+    assert "ico(cfg.icona, 'ico-titolo')" in js
+    assert "<img class=\"icona-titolo\"" not in js
     css = client.get("/static/style.css").get_data(as_text=True)
-    assert ".icona-sezione img { width: 34px; height: 34px; display: block; }" in css
+    assert ".ico-sezione { width: 40px; height: 40px; stroke-width: 1.25; }" in css
+    assert ".icona-sezione img" not in css, "l'icona non e' piu' un'immagine"
 
 def test_il_tema_scuro_si_applica_e_si_ricorda(client):
     """Il tema scuro e' l'opposto di quello chiaro, e si sceglie dalla FAQ. Si
@@ -799,53 +788,40 @@ def test_i_testi_colorati_restano_leggibili_nei_due_temi():
     assert "color: var(--sand-testo);" in css[css.index(".sug-card .sug-scade"):
                                              css.index(".sug-card .sug-scade") + 200]
 
-def test_lo_sfondo_della_home_e_dinamico_ma_discreto():
-    """La home ha uno sfondo che respira (aloni del mare dietro le schede), ma
-    **discreto**: e' trasparenza, non colore pieno, l'animazione e' lenta e il
-    movimento e' di pochi punti percentuali. I colori sono variabili del tema,
-    cosi' il tema scuro non resta a macchie chiare, e chi ha chiesto meno
-    movimento non vede niente animarsi."""
+def test_lo_sfondo_della_home_e_una_griglia_di_punti():
+    """Il fondo della home e' la **griglia di punti** del sistema: la texture dei
+    telefoni Nothing. Sta su `::before` con `z-index: -1`, quindi i riquadri
+    (opachi) restano leggibili e il testo non ci finisce mai sopra, e non si
+    muove: in questa interfaccia il fondo e' fermo.
+
+    Il colore e' una variabile del tema (`--dots`), non un grigio fissato a
+    mano: altrimenti in tema scuro resterebbe una griglia scura su fondo scuro,
+    cioe' invisibile."""
     import re
     css = open(f"{BASE_APP}/static/style.css", encoding="utf-8").read()
     assert ".home::before {" in css, "lo sfondo della home deve esserci"
-    blocco = css[css.index(".home::before {"):css.index("@keyframes home-respira")]
-    # trasparenze del tema, non colori fissi
-    assert "var(--home-alone-1)" in blocco
-    assert "var(--home-alone-2)" in blocco
-    assert "var(--home-alone-3)" in blocco
+    blocco = css[css.index(".home::before {"):]
+    blocco = blocco[:blocco.index("}")]
+    assert "radial-gradient(circle, var(--dots)" in blocco, "sono punti, non aloni"
+    assert "background-size: var(--dots-passo)" in blocco
+    assert "z-index: -1" in blocco, "la griglia sta dietro al contenuto"
+    assert "pointer-events: none" in blocco, "la griglia non deve rubare i tocchi"
+    assert "inset: 0" in blocco, "la griglia resta dentro la sezione"
     assert not re.search(r"#[0-9a-fA-F]{3,6}", blocco), "colore fisso fuori dalla palette"
-    # sta dietro al contenuto: senza, coprirebbe le schede e il testo
-    assert "z-index: -1" in blocco
-    assert "pointer-events: none" in blocco
-    # l'animazione e' lenta: 'respira', non 'si muove'
-    m = re.search(r"animation: home-respira (\d+)s", blocco)
-    assert m and int(m.group(1)) >= 20, "lo sfondo della home non deve muoversi in fretta"
-    # i colori sono definiti in entrambi i temi (altrimenti di notte sparirebbero)
+    assert "animation" not in blocco, "il fondo di questa interfaccia e' fermo"
+    # la stessa griglia, piu' tenue, dietro a tutta la pagina
+    corpo = css[css.index("body::before {"):]
+    corpo = corpo[:corpo.index("}")]
+    assert "radial-gradient(circle, var(--dots)" in corpo
+    assert "position: fixed" in corpo
+    # il colore e' definito in entrambi i temi, altrimenti di notte sparisce
     chiaro = css.split('html[data-tema="scuro"]')[0]
     scuro = css.split('html[data-tema="scuro"]', 1)[1]
-    for v in ("--home-alone-1", "--home-alone-2", "--home-alone-3"):
-        assert f"{v}:" in chiaro, f"{v} manca nel tema chiaro"
-        assert f"{v}:" in scuro, f"{v} manca nel tema scuro"
-    # e la regola del movimento ridotto lo spegne (vale per ogni ::before)
+    assert "--dots:" in chiaro and "--dots:" in scuro
+    # il passo e' lo stesso nei due temi: si dichiara una volta e si eredita
+    assert "--dots-passo:" in chiaro
+    # chi ha chiesto meno movimento non perde niente: non c'e' movimento da togliere
     assert "animation: none !important" in css
-    # Il **velo** che attraversa la home (`.home::after`): un gradiente che
-    # scorre lentamente. Non introduce colori nuovi — si costruisce solo con le
-    # tinte del tema — quindi la tavolozza resta quella. E' dietro al contenuto
-    # come gli aloni.
-    assert ".home::after {" in css, "manca il gradiente animato della home"
-    velo = css[css.index(".home::after {"):css.index("@keyframes home-gradiente")]
-    assert "var(--home-alone-1)" in velo and "var(--home-alone-2)" in velo
-    assert not re.search(r"#[0-9a-fA-F]{3,6}", velo), "colore fisso fuori dalla palette"
-    assert "z-index: -1" in velo and "pointer-events: none" in velo
-    # **Resta dentro la sezione**: un `inset` negativo lo farebbe sporgere oltre
-    # l'ultimo riquadro, allungando la pagina — la home scorrerebbe oltre
-    # l'intestazione «Il Maggiordomo». Il movimento lo danno `background-size` e
-    # `background-position`, non `inset`.
-    assert "inset: 0" in velo, "il velo deve restare dentro la sezione (inset: 0)"
-    assert not re.search(r"inset:\s*-", velo), "il velo non deve sporgere (niente inset negativo)"
-    m2 = re.search(r"animation: home-gradiente (\d+)s", velo)
-    assert m2 and int(m2.group(1)) >= 30, "il gradiente deve scorrere lentamente"
-
 
 def test_le_illustrazioni_della_home_sono_forme_geometriche(client):
     """La home ha figure **geometriche mid-century** (cerchi pieni, semicerchi,
@@ -937,42 +913,100 @@ def test_le_illustrazioni_della_home_sono_forme_geometriche(client):
 
 
 
-def test_le_emoji_delle_schede_restano_nella_palette(client):
-    """Le emoji non sono a colori pieni ne' a tinte neon: ognuna prende un colore
-    **della palette «mare»** — acqua, verde, sabbia, argilla, ardesia, magenta.
-    Il colore di un'emoji non si cambia con `color` (non e' testo): la si porta
-    a silhouette e la si tinge coi filtri CSS. Le tinte sono smorzate
-    (`--emoji-sat` bassa), come i colori del resto dell'app: un arcobaleno
-    saturo stonerebbe con un'interfaccia dai toni d'acqua e di terra."""
+def test_le_schede_della_home_usano_le_icone_dello_sprite(client):
+    """Le schede della home non hanno emoji: hanno un **disegno dello sprite**,
+    uno per area, richiamato con `<use>`. Un'emoji arriva a colori dal sistema,
+    cambia da un telefono all'altro e in una tavolozza di soli grigi sarebbe
+    l'unica macchia di colore.
+
+    Il colore lo da' `currentColor`, quindi il disegno segue il tema senza il
+    filtro `grayscale`+`sepia` che serviva a tingere le emoji: quel rattoppo
+    qui non c'e' piu'."""
+    html = client.get("/").get_data(as_text=True)
+    css = client.get("/static/style.css").get_data(as_text=True)
+    schede = {
+        "cucina": "i-cucina",
+        "progetti": "i-appunti",
+        "gym": "i-gym",
+        "tv": "i-tv",
+        "faq": "i-faq",
+    }
+    for sezione, simbolo in schede.items():
+        blocco = html[html.index(f'data-section="{sezione}"'):]
+        blocco = blocco[:blocco.index("</button>")]
+        assert f'<use href="#{simbolo}"/>' in blocco, f"{sezione} non ha la sua icona"
+        assert f'<symbol id="{simbolo}"' in html, f"manca il disegno {simbolo}"
+    # il contenitore non tinge piu' niente: il colore viene dal testo
+    assert ".home-emoji { display: inline-flex; align-items: center; color: var(--ink); }" in css
+    assert "sepia(1)" not in css, "il filtro per tingere le emoji non serve piu'"
+    assert "hue-rotate" not in css, "nessuna rotazione di tinta in una scala di grigi"
+
+def test_l_interfaccia_non_ha_emoji(client):
+    """Niente emoji: ne' nella pagina, ne' nel codice che la disegna.
+
+    Non e' una preferenza estetica da poco: un'emoji e' un carattere che il
+    sistema sostituisce con un disegno a colori, quindi sfugge alla tavolozza e
+    cambia aspetto da un dispositivo all'altro. Le icone sono nello sprite, i
+    testi che arrivano da fuori (un titolo di YouTube, una notizia) passano da
+    `senzaEmoji`."""
+    import re
+    # i blocchi emoji veri; restano ammessi i segni tipografici (frecce, per
+    # esempio «Apri →») e la punteggiatura
+    emoji = re.compile(
+        "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF"
+        "\U0001F1E6-\U0001F1FF\uFE0F\u200D]")
+    for percorso in ("index.html", "app.js", "snake.js", "memory.js"):
+        testo = client.get(f"/static/{percorso}").get_data(as_text=True)
+        trovate = sorted(set(emoji.findall(testo)))
+        assert not trovate, f"{percorso} contiene emoji: {' '.join(trovate)}"
+    js = client.get("/static/app.js").get_data(as_text=True)
+    assert "function senzaEmoji(" in js, "i titoli esterni vanno ripuliti"
+    assert "esc(senzaEmoji(v.titolo))" in js, "il titolo del video passa da senzaEmoji"
+    assert "esc(senzaEmoji(n.titolo))" in js, "il titolo della notizia passa da senzaEmoji"
+
+def test_ogni_icona_usata_esiste_nello_sprite(client):
+    """Un `<use href="#i-...">` che punta a un simbolo inesistente non da' errore:
+    semplicemente non disegna niente, e l'icona sparisce senza che nessuno se ne
+    accorga. Qui si confrontano i nomi usati con quelli definiti."""
+    import re
+    html = client.get("/").get_data(as_text=True)
+    js = client.get("/static/app.js").get_data(as_text=True)
+    definiti = set(re.findall(r'<symbol id="(i-[\w-]+)"', html))
+    assert len(definiti) >= 40, f"lo sprite e' troppo povero: {len(definiti)} disegni"
+    usati = set(re.findall(r'<use href="#(i-[\w-]+)"', html + js))
+    assert usati <= definiti, f"icone senza disegno: {sorted(usati - definiti)}"
+    # le chiavi delle icone degli alimenti sono nomi di simboli veri
+    chiavi = set(re.findall(r"'([a-z]+)'\]", js[js.index("const ICONE_PAROLA = ["):
+                                                 js.index("const ICONE_PAROLA_INTERA")]))
+    chiavi |= set(re.findall(r": '([a-z]+)'", js[js.index("const ICONE_CATEGORIA = {"):
+                                              js.index("const ICONE_PAROLA = [")]))
+    assert chiavi, "mappa delle icone degli alimenti non trovata"
+    assert {f"i-{c}" for c in chiavi} <= definiti, \
+        f"icone degli alimenti senza disegno: {sorted({f'i-{c}' for c in chiavi} - definiti)}"
+
+def test_la_tavolozza_e_in_scala_di_grigi(client):
+    """Ogni colore dichiarato nel CSS ha i tre canali uguali: e' un grigio.
+
+    E' la verifica oggettiva di «tutto in scala di grigi». Guardando il codice
+    un colore fuori posto non si nota — `#123040` sembra scuro quanto `#111111` —
+    mentre qui il canale che sballa salta fuori da solo. Vale per il tema chiaro
+    e per quello scuro, perche' le due palette stanno nello stesso file."""
     import re
     css = client.get("/static/style.css").get_data(as_text=True)
-    blocco = css[css.index(".home-emoji {"):css.index(".home-card:hover .home-emoji")]
-    assert "grayscale(1)" in blocco, "l'emoji va prima portata a silhouette"
-    assert "sepia(1)" in blocco, "la tinta si costruisce con sepia"
-    assert "hue-rotate(var(--tinta" in blocco, "la tinta deve venire da una variabile"
-    assert "brightness(var(--emoji-lum" in blocco
-    # ogni scheda ha la sua tinta e la sua saturazione (non tutte uguali)
-    tinte, sat = {}, {}
-    for sezione in ("cucina", "progetti", "gym", "tv", "faq"):
-        blocco_sez = css[css.index(f'[data-section="{sezione}"] .home-emoji'):]
-        blocco_sez = blocco_sez[:blocco_sez.index("}")]
-        mt = re.search(r"--tinta:\s*(-?\d+)deg", blocco_sez)
-        ms = re.search(r"--emoji-sat:\s*([\d.]+)", blocco_sez)
-        assert mt, f"manca la tinta della scheda {sezione}"
-        assert ms, f"manca la saturazione della scheda {sezione}"
-        tinte[sezione] = int(mt.group(1))
-        sat[sezione] = float(ms.group(1))
-    assert len(set(tinte.values())) == 5, f"tinte non distinte: {tinte}"
-    # saturazione smorzata (non neon) e almeno tre livelli diversi, altrimenti
-    # tornerebbero tutte dello stesso tono
-    assert all(1.0 <= v <= 5.0 for v in sat.values()), f"troppo saturo: {sat}"
-    assert len(set(sat.values())) >= 3, f"saturazioni troppo simili: {sat}"
-    # di notte la luminanza sale: una silhouette scura sparirebbe sul fondo scuro
+    fuori = []
+    for valore in re.findall(r"#([0-9a-fA-F]{6})\b", css):
+        r, g, b = (int(valore[i:i + 2], 16) for i in (0, 2, 4))
+        if not (r == g == b):
+            fuori.append("#" + valore)
+    for r, g, b in re.findall(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", css):
+        if not (r == g == b):
+            fuori.append(f"rgb({r}, {g}, {b})")
+    assert not fuori, "colori non grigi nella tavolozza: " + ", ".join(sorted(set(fuori)))
+    # e i due temi sono davvero l'opposto: fondo chiaro/inchiostro scuro e viceversa
     chiaro = css.split('html[data-tema="scuro"]')[0]
     scuro = css.split('html[data-tema="scuro"]', 1)[1]
-    assert "--emoji-lum:" not in chiaro, "la luminanza chiara e' il predefinito"
-    assert "--emoji-lum:" in scuro, "il tema scuro deve schiarire le emoji"
-
+    assert "--paper: #f2f2f2;" in chiaro and "--ink: #111111;" in chiaro
+    assert "--paper: #0a0a0a;" in scuro and "--ink: #f2f2f2;" in scuro
 
 def test_il_pulsante_home_e_al_centro(client):
     """Il pulsante fluttuante Home (🏠) sta **al centro**, non ancorato a un
@@ -1044,7 +1078,7 @@ def test_la_scheda_progetti_si_chiama_appunti(client):
     # nessun «Progetti» visibile: i commenti sono stati aggiornati anch'essi
     assert "Progetti" not in html, "resta del testo visibile con il vecchio nome"
     js = client.get("/static/app.js").get_data(as_text=True)
-    assert "progetti: { titolo: '\\u{1F4CB} Appunti'" in js
+    assert "progetti: { titolo: 'Appunti',  icona: 'appunti'" in js
     # e i messaggi del pannello parlano di appunti, non di progetti
     for vecchio in ("Nessun progetto", "Modifica progetto", "Nuovo progetto",
                     "Progetto salvato", "Progetto eliminato"):

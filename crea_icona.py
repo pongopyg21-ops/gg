@@ -1,4 +1,4 @@
-"""Genera l'icona dell'app: bandiera svizzera con cielo celeste.
+"""Genera l'icona dell'app: bandiera svizzera in bianco e nero.
 
 Crea l'SVG (per il browser) e i PNG (per l'icona sul telefono). I PNG si
 costruiscono a mano con zlib e struct: il progetto non ha dipendenze per le
@@ -8,7 +8,7 @@ import os
 import struct
 import zlib
 
-CIELO = (79, 179, 232)   # celeste, cielo sereno
+CIELO = (17, 17, 17)     # il campo: nero inchiostro, non un colore
 BIANCO = (255, 255, 255)
 
 # La croce svizzera: nella bandiera vera le braccia sono larghe 6 e lunghe 20 su
@@ -53,9 +53,9 @@ def scrivi_png(percorso, lato):
 
 
 SVG = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Il Maggiordomo">
-<!-- La bandiera svizzera, ma col cielo sereno al posto del rosso: la croce
-     bianca resta, cambia il campo. E' l'icona dell'app. -->
-<rect width="64" height="64" rx="14" fill="#4fb3e8"/>
+<!-- La bandiera svizzera in bianco e nero: la croce bianca sul campo nero.
+     E' l'icona dell'app, e sta nella scala di grigi come tutto il resto. -->
+<rect width="64" height="64" rx="14" fill="#111111"/>
 <rect x="{A}" y="{(LATO - BRACCIO) // 2}" width="{LUNGO}" height="{BRACCIO}" fill="#ffffff"/>
 <rect x="{(LATO - BRACCIO) // 2}" y="{A}" width="{BRACCIO}" height="{LUNGO}" fill="#ffffff"/>
 </svg>
