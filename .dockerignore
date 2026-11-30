@@ -1,7 +1,7 @@
 # Cosa NON deve entrare nell'immagine.
 #
 # L'immagine si costruisce dal repository, quindi qui si tiene fuori tutto quello
-# che e' locale o privato: i database, la chiave Azure, le copie, i log. Sono
+# che e' locale o privato: i database, la chiave TMDB, le copie, i log. Sono
 # esclusi anche per il motivo opposto — un'immagine senza dati si puo' pubblicare
 # senza portarsi dietro niente di privato, e i dati veri si montano da fuori.
 
@@ -15,7 +15,7 @@
 copie/
 case/
 
-# segreti: la chiave della voce entra dall'ambiente o da un file montato
+# segreti: la chiave del cinema entra dall'ambiente o da un file montato
 segreto.txt
 segreto
 segreto.sh

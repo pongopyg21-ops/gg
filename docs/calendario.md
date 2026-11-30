@@ -75,13 +75,6 @@ poi le rotte per ciò che aggiungono: persistenza, validazione, `done` isolato,
 gli avvisi che sono solo i promemoria scattati, il 401 senza accesso e la tabella
 `appointments` che arriva anche a un database vecchio.
 
-**Gli impegni si possono dettare a voce** (`event_add`, vedi la sezione sui
-comandi vocali): "ricordami il dentista domani alle 15" crea la riga in
-`appointments` senza toccare lo schermo. È l'unica capacità vocale che scrive nel
-calendario, e l'esecuzione (`app._esegui_impegno`) riusa `calendario` — categoria
-che ricade, ora tollerante, `promemoria_giorni` — così una frase detta e una
-scheda compilata a mano danno lo stesso risultato.
-
 ### I promemoria del sistema (Notification API)
 
 Il calendario calcola da solo i promemoria scattati, ma finché restano dentro

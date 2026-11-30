@@ -328,7 +328,7 @@ docker build -t maggiordomo .
 docker run -d --name maggiordomo --restart unless-stopped \
   -p 12000:12000 \
   -v /percorso/dati:/dati \
-  -e AZURE_SPEECH_KEY=... -e AZURE_SPEECH_REGION=... \
+  -e TMDB_API_KEY=... \
   maggiordomo
 ```
 
@@ -442,19 +442,17 @@ non serve**: si scarica l'app come ZIP.
 4. `windows\installa.bat` — registra l'app perché parta **da sola a ogni accesso**
    e **si riavvii se cade**.
 5. `windows\dominio.bat` — attiva l'indirizzo pubblico con HTTPS (Tailscale
-   Funnel), per usarla **da fuori casa** e **dettare dal telefono**.
+   Funnel), per usarla **da fuori casa** e **dal telefono**.
    `windows\verifica-pubblico.bat` controlla poi che tutto regga.
 6. `windows\installa.bat rimuovi` — toglie l'avvio automatico.
 
 Le istruzioni complete, inclusi i dati da riportare sul computer e i problemi
-tipici (permesso del firewall, microfono dal telefono), stanno in
-**`windows/LEGGIMI.md`**.
+tipici (per esempio il permesso del firewall), stanno in **`windows/LEGGIMI.md`**.
 
 Chi preferisce Git parte da `git clone` e basta: il branch **`main`** e' il
-progetto definitivo e contiene tutto, `windows/` compreso. La chiave Azure, se la
-usi, va in `segreto.txt` (escluso da git; su Windows anche `windows\segreto.bat`)
-e non in `avvia.bat`: il repository è pubblico, e una chiave nel codice finirebbe
-online.
+progetto definitivo e contiene tutto, `windows/` compreso. La chiave TMDB, se la
+usi, va in `segreto.txt` (escluso da git) e non in `avvia.bat`: il repository è
+pubblico, e una chiave nel codice finirebbe online.
 
 Tre cose da sapere prima:
 
@@ -464,10 +462,6 @@ Tre cose da sapere prima:
   un computer nuovo riparte dal ricettario di esempio.
 - **L'export contiene una casa sola**, quella collegata, mai il registro né le
   altre case. Chi ha accesso a una casa non deve poter scaricare i dati dell'altra.
-- **Sul computer il microfono funziona, dal telefono no.** I browser concedono
-  l'ascolto solo su connessione sicura: `localhost` è considerato tale, un
-  indirizzo di rete no. Dal telefono l'app quindi consulta e parla, ma non detta;
-  per quello serve un certificato, che è un passaggio successivo e separato.
 
 I dati possono stare anche **fuori dalla cartella del progetto**, con
 `MAGGIORDOMO_DATA`: serve se il codice viene aggiornato spesso e i dati devono

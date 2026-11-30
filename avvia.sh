@@ -351,7 +351,7 @@ stato() {
 #      Non entra negli argomenti ne' nella URL: git non lo vedrebbe in `ps`, ma un
 #      errore puo' stampare la URL, e in un log di conversazione resterebbe. Si
 #      passa da un `GIT_ASKPASS` temporaneo, che si cancella subito.
-# Il token non si legge da `segreto.txt`: quello e' la chiave Azure, e un token di
+# Il token non si legge da `segreto.txt`: quello e' la chiave TMDB, e un token di
 # scrittura su GitHub non va in un file del progetto.
 avvia_ssh() {
   # la config SSH del container, se c'e': la chiave vive fuori da ogni repository.

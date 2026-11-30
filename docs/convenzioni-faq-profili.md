@@ -93,8 +93,7 @@
   colonna `bio` va aggiunta a mano in `migrate()` per i database esistenti.
 - Nelle sezioni la barra mostra solo le schede dell'area aperta (`data-section`
   sulle schede, `SEZIONI` in `app.js` come mappa area → prima scheda): le voci delle
-  aree non vanno mescolate in un'unica barra. Il pulsante vocale è una funzione
-  della cucina e resta nascosto altrove.
+  aree non vanno mescolate in un'unica barra.
 - **Il Profilo si raggiunge anche dalle FAQ.** La scheda «⚠️ Profilo» ha
   `data-section="faq"` **e** una gemella con `data-section="cucina"`: è la stessa
   scheda in due aree, perché `data-section` filtra la barra e `data-tab` sceglie

@@ -156,7 +156,7 @@
   calendario, le notizie del giorno e in fondo
   l'intestazione В«Il MaggiordomoВ» (`home-hero-basso`, **centrata**:
   `text-align: center` sul blocco, con `.con-icona` a `justify-content: center`).
-  Le categorie stanno subito sotto l'invito a parlare: si
+  Le categorie stanno in cima: si
   arriva in home per scegliere dove andare, e devono vedersi senza scorrere.
   Tutto il resto ГЁ da leggere, non da premere, quindi viene dopo. Г€ un ordine
   scelto dall'utente, non un dettaglio di stile: prima le schede erano in fondo,

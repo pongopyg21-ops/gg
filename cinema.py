@@ -8,8 +8,8 @@ si riprova piu' tardi, tenendo la copia in `tv_cache`, sotto la chiave `cinema`.
 
 Il servizio chiede una **chiave** (`TMDB_API_KEY`). Senza, la sezione non e' un
 guasto: e' una cosa da accendere, e lo dice con `messaggio_stato()`. La chiave
-si legge dall'ambiente o da un file `segreto.*` accanto all'app (stessa regola
-di `voce_cloud` e `comprensione`): **non si salva mai dall'app**.
+si legge dall'ambiente o da un file `segreto.*` accanto all'app:
+**non si salva mai dall'app**.
 
 Nessuna dipendenza nuova: `urllib.request` per scaricare e `json` per leggere.
 Il modulo non apre database per conto suo: riceve una connessione, come `tv.py`,
@@ -146,8 +146,7 @@ RIMPIAZZI_MASSIMI = 4
 # momento, applicati a mano perche' le raccomandazioni non passano da `_escludi`.
 GENERI_SCIA_VIETATI = {28, 16, 10751, 99, 10402}
 
-# La chiave: l'ambiente, o uno di questi file accanto all'app. Stessi nomi di
-# `voce_cloud` e `comprensione`.
+# La chiave: l'ambiente, o uno di questi file accanto all'app.
 _FILE_SEGRETI = ["segreto.txt", "segreto", "segreto.sh", "segreto.bat"]
 _letto = {"fatto": False}
 
@@ -159,9 +158,9 @@ def _pulisci(valore: str) -> str:
 def _riga_chiave(riga: str):
     """Legge una riga di `segreto.*` in una delle forme accettate.
 
-    Come `comprensione._riga_chiave`: `NOME=valore`, `chiave: valore`,
-    `export ...`, oppure il valore nudo. Qui i nomi sono quelli di TMDB, e le
-    etichette leggibili (`tmdb`, `cinema`) vengono ricondotte al nome vero.
+    Le forme: `NOME=valore`, `chiave: valore`, `export ...`, oppure il valore
+    nudo. Qui i nomi sono quelli di TMDB, e le etichette leggibili (`tmdb`,
+    `cinema`) vengono ricondotte al nome vero.
     """
     riga = riga.strip()
     if not riga or riga.startswith(("#", "REM ", "rem ", "@")):
@@ -181,7 +180,7 @@ def _riga_chiave(riga: str):
         return alias.get(nome, nome.upper()), valore
     if " " not in riga and riga.isprintable():
         # nudo: una chiave TMDB e' esadecimale (32 caratteri). Il resto — l'area,
-        # una parola minuscola — non ci riguarda: la legge `voce_cloud`.
+        # una parola minuscola — non ci riguarda.
         if re.fullmatch(r"[0-9a-fA-F]{32}", riga):
             return "TMDB_API_KEY", riga
         return None
@@ -191,8 +190,8 @@ def _riga_chiave(riga: str):
 def _leggi_file() -> None:
     """Se l'ambiente non ha la chiave, la cerca in un file accanto all'app.
 
-    La chiave **non** si salva dall'app: si mette prima di avviare, come quella
-    Azure. Nei sandbox, dove i file spariscono, si usa l'ambiente.
+    La chiave **non** si salva dall'app: si mette prima di avviare.
+    Nei sandbox, dove i file spariscono, si usa l'ambiente.
     """
     if _letto["fatto"]:
         return

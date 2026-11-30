@@ -117,10 +117,10 @@ def _intestazioni_sicurezza(risposta):
     risposta.headers.setdefault("X-Content-Type-Options", "nosniff")
     risposta.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     risposta.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    # Il microfono serve solo alla casa collegata: gli iframe dei video non
-    # devono poterlo chiedere, e camera e posizione non servono a niente.
+    # Nessuna di queste serve all'app: si negano tutte, cosi' gli iframe dei
+    # video non possono chiederle.
     risposta.headers.setdefault(
-        "Permissions-Policy", "camera=(), geolocation=(), payment=(), microphone=(self)")
+        "Permissions-Policy", "camera=(), geolocation=(), payment=(), microphone=()")
     nonce = getattr(g, "csp_nonce", "")
     risposta.headers.setdefault(
         "Content-Security-Policy",
