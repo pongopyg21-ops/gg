@@ -450,7 +450,7 @@ def test_le_quantita_si_riscalano_sulle_porzioni(client):
     assert d == ["200", "50", 3, "3", "q.b.", "1.5", "3"]
 
 def test_il_riepilogo_di_oggi_mette_insieme_le_fonti(client):
-    """La home mostra un riepilogo (pasti, pulizie, impegni, scadenze). Si esegue
+    """La home mostra un riepilogo (pasti, impegni, scadenze). Si esegue
     `renderHomeOggi` vera con node e risposte preparate: il riquadro deve
     comparire con i pezzi giusti, e restare nascosto se non c'e' niente da dire."""
     js = client.get("/static/app.js").get_data(as_text=True)
@@ -481,7 +481,6 @@ function statoScadenza(e) {
 const risposte = {
   '/api/plan?start=2026-10-02&end=2026-10-02':
     [{ recipe_name: 'Pasta', meal: 'cena' }],
-  '/api/chores': { piano: { da_fare: 2 } },
   '/api/appointments?giorno=2026-10-02':
     { prossimi: [{ title: 'Dentista', quando_detto: 'oggi' }] },
   '/api/appointments?giorno=2026-10-03':
@@ -495,7 +494,6 @@ async function api(url) { return risposte[url]; }
     d = _esegui_node(preludio + blocco + coda)
     assert d["nascosto"] is False, "con qualcosa da dire il riquadro deve vedersi"
     assert "Pasta" in d["html"] and "cena" in d["html"]
-    assert "2 attività di casa" in d["html"]
     assert "Dentista" in d["html"]
     assert "Latte" in d["html"]
     # domani entra in «Oggi»: una riga con gli impegni non ancora chiusi
@@ -504,7 +502,7 @@ async function api(url) { return risposte[url]; }
     assert "Fatto ieri" not in d["html"], "un impegno chiuso non si suggerisce"
 
 def test_il_riepilogo_di_oggi_tace_se_non_c_e_niente(client):
-    """Senza pasti, pulizie, impegni o scadenze il riquadro resta nascosto: una
+    """Senza pasti, impegni o scadenze il riquadro resta nascosto: una
     home con un riquadro vuoto e' peggio di una home senza riquadro."""
     js = client.get("/static/app.js").get_data(as_text=True)
     blocco = _estrai_funzione_js(js, "renderHomeOggi")
@@ -669,7 +667,7 @@ def test_la_cucina_ha_la_sua_icona(client):
     assert 'width="64" height="64" rx="14"' not in disegno, \
         "l'icona non deve avere il riquadro di fondo: e' piatta, come le emoji"
     html = client.get("/").get_data(as_text=True)
-    card = html[html.index('data-section="cucina"'):html.index('data-section="igiene"')]
+    card = html[html.index('data-section="cucina"'):html.index('data-section="progetti"')]
     assert "/static/icons/cucina.svg" in card
     assert "icona.svg" not in card, "la Cucina non usa piu' il logo dell'app"
     js = client.get("/static/app.js").get_data(as_text=True)
@@ -748,9 +746,9 @@ def test_il_tema_scuro_e_l_opposto_di_quello_chiaro():
 
 def test_i_testi_colorati_restano_leggibili_nei_due_temi():
     """Ogni testo colorato deve restare sopra 4,5:1 (WCAG AA) **in entrambi** i
-    temi. Il caso che ha motivato il test e' l'etichetta dell'ambiente
-    "soggiorno": il fondo sabbia era chiaro fisso e il testo era `--sand`, che
-    di notte diventa chiaro — testo dorato su fondo dorato, 1,85:1, illeggibile.
+    temi. Il caso che ha motivato il test era un'etichetta con fondo chiaro
+    fisso e testo preso da un accento che di notte diventa chiaro — testo
+    dorato su fondo dorato, 1,85:1, illeggibile.
 
     Si leggono le variabili dalle due palette nel CSS e si calcola il contrasto
     vero (luminanza relativa WCAG), non si guarda se il colore "sembra" giusto:
@@ -787,10 +785,6 @@ def test_i_testi_colorati_restano_leggibili_nei_due_temi():
     coppie = [
         ("scadenza vicina", "sand-testo", "surface"),
         ("scadenza vicina sul fondo", "sand-testo", "paper"),
-        ("zona soggiorno", "zona-soggiorno-testo", "zona-soggiorno"),
-        ("zona bagno", "zona-bagno-testo", "zona-bagno"),
-        ("zona cucina", "zona-cucina-testo", "zona-cucina"),
-        ("zona camere", "zona-camere-testo", "zona-camere"),
         ("scheda attiva", "testo-su-accento", "accent"),
     ]
     for nome, testo, sfondo in coppie:
@@ -802,9 +796,6 @@ def test_i_testi_colorati_restano_leggibili_nei_due_temi():
     # le regole devono davvero usare le variabili: un colore fissato a mano
     # tornerebbe a rompersi al cambio di tema senza che questo test se ne accorga
     assert ".scad-testo.scad-vicino { color: var(--sand-testo); }" in css
-    assert ".ch-area[data-area=\"soggiorno\"], .ch-area[data-area=\"ingresso\"] " \
-           "{ background: var(--zona-soggiorno); border-color: var(--zona-soggiorno); " \
-           "color: var(--zona-soggiorno-testo); }" in css
     assert "color: var(--sand-testo);" in css[css.index(".sug-card .sug-scade"):
                                              css.index(".sug-card .sug-scade") + 200]
 
@@ -886,12 +877,12 @@ def test_le_illustrazioni_della_home_sono_forme_geometriche(client):
         assert forme >= 3, f"la figura {n} ha solo {forme} forme: e' una forma sola"
     # le figure del fondo sono `<svg>` a se' (non `<use>` di primo livello):
     # solo cosi' il posizionamento assoluto ha effetto
-    blocco_home = html[html.index('<div class="home-doodle"'):html.index('class="home-voice"')]
+    blocco_home = html[html.index('<div class="home-doodle"'):html.index('class="home-cards"')]
     assert blocco_home.count("<svg") >= 8, "le figure devono essere <svg>, non <use>"
     assert 'class="home-doodle" aria-hidden="true"' in html
 
     # ogni scheda categoria ha lo sfondo geometrico
-    assert html.count('class="home-card-figura"') == 6, \
+    assert html.count('class="home-card-figura"') == 5, \
         "ogni scheda categoria deve avere il suo sfondo geometrico"
     assert html.count('class="home-card-doodle"') == 0, \
         "la vecchia macchia d'angolo non deve piu' esistere"
@@ -962,7 +953,7 @@ def test_le_emoji_delle_schede_restano_nella_palette(client):
     assert "brightness(var(--emoji-lum" in blocco
     # ogni scheda ha la sua tinta e la sua saturazione (non tutte uguali)
     tinte, sat = {}, {}
-    for sezione in ("cucina", "progetti", "igiene", "gym", "tv", "faq"):
+    for sezione in ("cucina", "progetti", "gym", "tv", "faq"):
         blocco_sez = css[css.index(f'[data-section="{sezione}"] .home-emoji'):]
         blocco_sez = blocco_sez[:blocco_sez.index("}")]
         mt = re.search(r"--tinta:\s*(-?\d+)deg", blocco_sez)
@@ -971,7 +962,7 @@ def test_le_emoji_delle_schede_restano_nella_palette(client):
         assert ms, f"manca la saturazione della scheda {sezione}"
         tinte[sezione] = int(mt.group(1))
         sat[sezione] = float(ms.group(1))
-    assert len(set(tinte.values())) == 6, f"tinte non distinte: {tinte}"
+    assert len(set(tinte.values())) == 5, f"tinte non distinte: {tinte}"
     # saturazione smorzata (non neon) e almeno tre livelli diversi, altrimenti
     # tornerebbero tutte dello stesso tono
     assert all(1.0 <= v <= 5.0 for v in sat.values()), f"troppo saturo: {sat}"
@@ -983,13 +974,11 @@ def test_le_emoji_delle_schede_restano_nella_palette(client):
     assert "--emoji-lum:" in scuro, "il tema scuro deve schiarire le emoji"
 
 
-def test_i_pulsanti_fluttanti_sono_al_centro(client):
-    """I due pulsanti fluttuanti — Parla al maggiordomo (🎙) e Home (🏠) — stanno
-    **al centro** e affiancati, non agli angoli opposti. Il centro della coppia
-    cade a meta' schermo quando i due offset sono uguali: l'offset e' `50% - k`
-    da entrambi i lati, cosi' resta in mezzo a qualsiasi larghezza con lo stesso
-    distacco fra i due. Un offset fisso in pixel centrerebbe la coppia ma la
-    lascerebbe larga come lo schermo, con i pulsanti agli angoli."""
+def test_il_pulsante_home_e_al_centro(client):
+    """Il pulsante fluttuante Home (🏠) sta **al centro**, non ancorato a un
+    lato. E' l'unico pulsante flottante rimasto, quindi il suo centro deve cadere
+    a meta' schermo: `left: calc(50% - k)` con `k` pari a meta' della sua
+    larghezza, cosi' resta in mezzo a qualsiasi larghezza."""
     import re
     css = client.get("/static/style.css").get_data(as_text=True)
 
@@ -998,38 +987,24 @@ def test_i_pulsanti_fluttanti_sono_al_centro(client):
         blocco = blocco[:blocco.index("}")]
         m = re.search(rf"{lato}:\s*calc\(50%\s*-\s*(\d+)px\)", blocco)
         assert m, f"{selettore} non ha {lato}: calc(50% - k)"
-        return int(m.group(1))
+        larghezza = re.search(r"width:\s*(\d+)px", blocco)
+        assert larghezza, f"{selettore} non dichiara la larghezza"
+        return int(m.group(1)), int(larghezza.group(1))
 
-    k_mic = offset(".mic", "right")
-    k_fab = offset(".home-fab", "left")
-    assert k_mic == k_fab, (
-        f"offset diversi ({k_mic} vs {k_fab}): la coppia non resta centrata")
+    k, larghezza = offset(".home-fab", "left")
+    assert k * 2 == larghezza, (
+        f"offset {k}px contro larghezza {larghezza}px: il pulsante non e' centrato")
 
-    # anche sul telefono la coppia resta centrata (stessa forma simmetrica)
+    # anche sul telefono resta centrato (54px, quindi 27)
     mobile = css[css.index("max-width: 560px"):]
-    assert re.search(r"\.mic\s*\{[^}]*right:\s*calc\(50%", mobile), \
-        "sul telefono il microfono deve restare nella coppia centrata"
-    assert re.search(r"\.home-fab\s*\{[^}]*left:\s*calc\(50%", mobile), \
-        "sul telefono la Home deve restare nella coppia centrata"
+    regola = re.search(r"\.home-fab\s*\{([^}]*)\}", mobile)
+    assert regola, "sul telefono la Home deve avere la sua regola"
+    k_m, lar_m = re.search(r"left:\s*calc\(50%\s*-\s*(\d+)px\)", regola.group(1)), \
+        re.search(r"width:\s*(\d+)px", regola.group(1))
+    assert k_m and lar_m, "sul telefono la Home deve restare centrata"
+    assert int(k_m.group(1)) * 2 == int(lar_m.group(1))
 
 
-def test_l_icona_dell_igiene_sono_le_bollicine(client):
-    """La sezione Igiene si riconosce dalle **bollicine** (fresco, pulito), non
-    piu' dalla scopa: la scopa diceva «sto spazzando», non «e' pulito». E' la
-    stessa emoji ovunque compaia, cosi' la sezione si riconosce a colpo d'occhio
-    in home, nella barra, nel menu di benvenuto e nel riepilogo «Oggi»."""
-    html = client.get("/static/index.html").get_data(as_text=True)
-    # nella scheda in home e nella scheda della barra
-    assert '<span class="home-emoji">🫧</span>' in html
-    assert 'data-section="igiene">🫧 Pulizie</button>' in html
-    assert '🧹' not in html, "la scopa non deve restare da nessuna parte"
-    js = client.get("/static/app.js").get_data(as_text=True)
-    # le bollicine anche nel menu di benvenuto e nel riepilogo «Oggi»
-    assert "{ ico: '🫧', titolo: 'Pulizie'" in js
-    assert 'oggi-ico" aria-hidden="true">🫧' in js
-    assert '🧹' not in js, "la scopa non deve restare nel codice"
-    # l'icona della spugna resta dov'e' giusto: e' un ingrediente della dispensa
-    assert "['spugna', '🧽']" in js
 
 def test_il_pulsante_elimina_usa_la_palette_del_tema(client):
     """Il rosso di «Elimina» e' la coppia `--errore-*` del tema, non un
@@ -1090,17 +1065,17 @@ def test_il_menù_di_benvenuto_si_puo_saltare(client):
     css = client.get("/static/style.css").get_data(as_text=True)
     assert ".welcome-list" in css and ".welcome-ico" in css
 
-def test_l_onboarding_ha_cinque_passi(client):
-    """I passi sono cinque e si contano da soli: pasti, allergie, bucati,
-    argomenti delle notizie, preferite. Il conteggio nell'intestazione deve
-    corrispondere, altrimenti dice il falso a chi lo legge."""
+def test_l_onboarding_ha_quattro_passi(client):
+    """I passi sono quattro e si contano da soli: pasti, allergie, argomenti
+    delle notizie, preferite. Il conteggio nell'intestazione deve corrispondere,
+    altrimenti dice il falso a chi lo legge."""
     js = client.get("/static/app.js").get_data(as_text=True)
-    for passo in ("Passo 1 di 5", "Passo 2 di 5", "Passo 3 di 5",
-                  "Passo 4 di 5", "Passo 5 di 5"):
+    for passo in ("Passo 1 di 4", "Passo 2 di 4", "Passo 3 di 4", "Passo 4 di 4"):
         assert passo in js, passo
-    # i due passi nuovi hanno la loro schermata
-    assert "passoBucati" in js and "passoNotizie" in js
-    assert 'id="ob-bucati"' in js and 'id="ob-news"' in js
+    assert "Passo 5 di" not in js
+    # ogni passo ha la sua schermata
+    assert "passoNotizie" in js
+    assert 'id="ob-news"' in js
 
 def test_i_titoli_quasi_uguali_non_si_ripetono(client, monkeypatch):
     """Lo stesso fatto esce in due sezioni con titoli che differiscono per un

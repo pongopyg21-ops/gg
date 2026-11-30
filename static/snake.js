@@ -91,14 +91,13 @@ function snakeSalvaRecord(punti) {
   try { localStorage.setItem(SNAKE_TASTO, String(punti)); } catch (_e) { /* niente memoria */ }
 }
 
-/** Un bip breve: stesso suono del resto dell'app, quindi rispetta la preferenza.
+/** Un bip breve per mangiare e per la fine della partita.
 
     L'`AudioContext` si crea al primo suono e non all'avvio: un contesto creato
     senza un gesto nasce sospeso, e i browser lo tengono fermo finche' non si
     tocca la pagina. Creandolo al momento del bip (che segue sempre un tocco) si
     parte gia' sbloccati. */
 function snakeBip(freq, durata) {
-  if (typeof suonoAttivo === 'function' && !suonoAttivo()) return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   try {

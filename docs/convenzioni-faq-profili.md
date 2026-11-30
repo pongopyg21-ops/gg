@@ -10,8 +10,7 @@
   chiaro nella tabella `faq`. La tabella `faq` resta in `schema.sql` solo per la
   **migrazione**: le voci in chiaro che ci fossero vengono importate nel blob
   cifrato alla prima lettura e poi cancellate (`_faq_importa_vecchie`). Le
-  **categorie** stanno in `faq.py`: sono la struttura della sezione, come gli
-  ambienti per le pulizie.
+  **categorie** stanno in `faq.py`: sono la struttura della sezione.
   `categoria_valida()` fa ricadere una chiave ignota sulla predefinita invece di
   rifiutare la voce: un'etichetta sbagliata non deve far perdere un numero di
   telefono. L'ordine è **categoria → evidenza → titolo**: le voci in evidenza
@@ -105,14 +104,14 @@
   si cambiano, non voci da consultare. Il pannello `#tab-profile` resta **uno
   solo** (un id duplicato, come per i preferiti del Cinema, darebbe un elemento
   che non si vede).
-- L'onboarding ha cinque passi (`passoPasti`, `passoBucati`, `passoNotizie` dentro
-  `openOnboarding`, più `openFavoritesStep`): quanti pasti, allergie, bucati al
-  giorno, argomenti delle notizie, preferite. Il numero nell'intestazione («Passo N
-  di 5») si conta da solo, così non può mentire. `fav_prompted` distingue chi non ha
+- L'onboarding ha quattro passi (`passoPasti`, `passoAllergie`, `passoNotizie`
+  dentro `openOnboarding`, più `openFavoritesStep`): quanti pasti, allergie,
+  argomenti delle notizie, preferite. Il numero nell'intestazione («Passo N di 4»)
+  si conta da solo, così non può mentire. `fav_prompted` distingue chi non ha
   mai visto la scelta delle preferite, così l'ultimo passo viene riproposto a chi si
   era profilato prima. Lo stato dei passi vive in una `bozza` condivisa, perché
   "Indietro" non salva. Le domande iniziali si aprono entrando in Cucina
-  (`avviaProfiloSeServe`), non sulla pagina iniziale: chi sta andando in Igiene non
+  (`avviaProfiloSeServe`), non sulla pagina iniziale: chi sta andando in TV non
   deve vedersi chiedere cose di cucina. Al primo accesso di una casa appena creata
   si apre anche il **menù di benvenuto** (`mostraBenvenuto`, `#wb-skip` /
   `#wb-inizia`): un elenco di cosa sa fare l'app, saltabile, per chi non sa da dove

@@ -1,66 +1,47 @@
 # Il Maggiordomo — note per gli agenti
 
-## ⭐ SEI APPENA ARRIVATO? Leggi qui (versione V.8)
+## ⭐ SEI APPENA ARRIVATO? Leggi qui (versione V.9)
 
-Questa è la **V.8**. Il progetto è **maturo e funzionante**: non serve riscrivere
+Questa è la **V.9**. Il progetto è **maturo e funzionante**: non serve riscrivere
 niente, serve **continuare**. Prima di tutto:
 
 1. Avvia: `./avvia.sh` (all'inizio di ogni conversazione il server **non** è
    attivo: il container viene ricreato, è normale). Avvia anche la sorveglianza,
    quindi non serve più lanciare `./sorveglia.sh` a parte.
-2. Test: `./avvia.sh test` → attesi **836 verdi**. Se non lo sono, fermati e dillo.
+2. Test: `./avvia.sh test` → attesi **531 verdi**. Se non lo sono, fermati e dillo.
 3. Il branch è **`main`** (definitivo; il vecchio `gg` è stato cancellato locale e
    remoto). Push: `./avvia.sh pubblica` (si autentica da solo: chiave SSH in
    `/workspace/ssh` o `GITHUB_TOKEN`).
-4. Stato dell'ultima verifica e **cosa è stato chiuso nella sessione precedente**:
-   `/workspace/CONSEGNA-MAGGIORDOMO-V8.md`. Leggilo: contiene i fili aperti.
-5. **Dati delicati** (non in git, non si ricostruiscono): `cucina.db`, `houses.db`,
+4. **Dati delicati** (non in git, non si ricostruiscono): `cucina.db`, `houses.db`,
    `case/`, `copie/`, su `/workspace`. L'unico salvataggio vero è `/api/backup`.
-
-**La chiave Azure qui va fra i segreti della conversazione, non in `segreto.txt`.**
-Il container viene ricreato dal repository a ogni conversazione, quindi i file
-ignorati da git — `segreto.txt`, `segreto` — spariscono ogni volta. Chi la scrive
-nel file la riscrive a ogni sessione senza capire perché sparisce: è già successo
-sei volte. La via che regge è registrarla come segreto col nome esatto
-`AZURE_SPEECH_KEY` (e, se serve, `AZURE_SPEECH_REGION`); il sistema la esporta a
-ogni comando e `./avvia.sh` la trova. `./avvia.sh diagnosi` deve dire
-`da: ambiente`. Su una macchina propria, invece, il file accanto al programma è
-la via normale e non sparisce.
-
-**Il segreto si esporta solo per i comandi che ne scrivono il nome.** L'iniezione
-scatta sul **nome esatto** che compare nel testo del comando: `./avvia.sh restart`
-da solo non basta, e il server riparte **senza** la chiave — l'app dice "il browser
-non riesce a raggiungere il servizio di ascolto" e sembra un firewall, mentre è
-solo un riavvio senza chiave. Per riavviare con la voce attiva:
-
-    AZURE_SPEECH_KEY="$AZURE_SPEECH_KEY" AZURE_SPEECH_REGION="$AZURE_SPEECH_REGION" ./avvia.sh restart
-
-Il segno che è andata bene: `avvia.sh` stampa `voce neurale Azure attiva`. Un
-nome generico (`AZURE_SPEECH`) **non** innesca l'iniezione: va scritto il nome
-registrato per intero.
 
 **Fili aperti**: (a) la casa `Gian` è stata rimossa dal registro su richiesta
 dell'utente; il file `case/case-gian.db` resta su disco (scelta voluta, vedi
-`houses.elimina`), quindi se un domani servisse si può ancora registrare; (b) la
-voce è confermata **da desktop**, manca il riscontro **dal telefono**; (c) il link
-stabile è quello di Tailscale (`windows/dominio.bat`), perché il link del sandbox
-muore con la conversazione.
+`houses.elimina`), quindi se un domani servisse si può ancora registrare; (b) il
+link stabile è quello di Tailscale (`windows/dominio.bat`), perché il link del
+sandbox muore con la conversazione.
+
+**Nella V.9 sono state tolte due aree intere**, su richiesta dell'utente: la
+sezione **Igiene** (pulizie, `igiene.py`, tabelle `chores`/`chore_log`,
+`profile.chore_day` e `profile.bucati_giorno`) e **tutto l'assistente vocale**
+(`voice.py`, `voce_cloud.py`, `comprensione.py`, le rotte `/api/voice` e
+`/api/voce/*`, il pannello microfono, i segreti Azure e Ollama). Non sono cose
+da ripristinare «per simmetria»: se servono, si riprogettano da capo.
 
 ## Architettura
 
 App Flask + SQLite + SPA in JS puro. Backend in `app.py`, case separate in
 `houses.py`, conversione unità in `units.py`, riconoscimento allergeni in
-`allergens.py`, comandi vocali in `voice.py`, comprensione facoltativa col
-modello in `comprensione.py`, dati iniziali in `seed.py`, pulizie
-in `igiene.py`, informazioni utili in `faq.py`, magazzino in `magazzino.py`,
+`allergens.py`, dati iniziali in `seed.py`, informazioni utili in `faq.py`,
+magazzino in `magazzino.py`,
 suggerimenti dalla dispensa in `dispensa.py`, video e notizie in `tv.py`,
 locandine dei film in `cinema.py`,
 impegni e promemoria in `calendario.py`.
 
 L'app si apre su una **pagina iniziale** che smista verso cinque sezioni:
-**Cucina**, **Igiene**, **Appunti**, **FAQ**, **TV**. Piano, ricette,
-dispensa, spesa, profilo e comandi vocali stanno in **Cucina**; le pulizie stanno
-in **Igiene**; **Appunti** raccoglie lavori e idee da fare ed è anche la casa del
+**Cucina**, **Appunti**, **GYM**, **TV**, **FAQ**. Piano, ricette,
+dispensa, spesa e profilo stanno in **Cucina**; **Appunti** raccoglie lavori e
+idee da fare ed è anche la casa del
 **Calendario** degli impegni e del **Magazzino**; **FAQ** raccoglie le
 informazioni utili da consultare (Wi-Fi, indirizzi, contatti, codici); **TV**
 raccoglie l'intrattenimento in **cinque schede** (Intrattenimento, Notizie, Quiz,
@@ -72,8 +53,8 @@ dei film del momento sulle piattaforme di streaming, una alla volta (vedi
 resta invece una sezione a sé, perché è una cosa diversa — si guarda *per fare*,
 non per passare il tempo.
 
-Il **dettaglio** di ciascun sottosistema (formato dei feed, trappole della voce,
-regole del calendario, convenzioni di un'area) **non è più qui**: sta in `docs/`,
+Il **dettaglio** di ciascun sottosistema (formato dei feed, regole del
+calendario, convenzioni di un'area) **non è più qui**: sta in `docs/`,
 vedi «Approfondimenti (caricati su richiesta)». Apri il documento dell'area che
 stai toccando **prima** di modificarla; questo file tiene l'avvio, l'architettura e
 le invarianti trasversali.
@@ -255,60 +236,32 @@ non è su GitHub.
 
 ## Configurazione
 
-Tutto quello che si configura passa da variabili d'ambiente, lette **all'avvio**, non dal browser: la chiave del servizio vocale non deve mai arrivare al client.
+Tutto quello che si configura passa da variabili d'ambiente, lette **all'avvio**,
+non dal browser: una chiave non deve mai arrivare al client.
 
 | Variabile | A cosa serve | Valore assente |
 | --- | --- | --- |
-| `AZURE_SPEECH_KEY` | Chiave della risorsa Azure Speech | la voce neurale resta spenta, si usa quella del browser |
-| `AZURE_SPEECH_REGION` | Area della risorsa (`westeurope`, …): determina l'indirizzo, non si può indovinare | come sopra |
-| `AZURE_SPEECH_FORMAT` | Formato dell'audio richiesto | `audio-24khz-48kbitrate-mono-mp3` |
 | `PORT` | Porta del server | 12000 |
 | `CUCINA_DB` | Percorso del database della prima casa | `cucina.db` |
-| `LLM_API_KEY` | Chiave del modello per comprendere i comandi (facoltativa) | si usa il parser a regole |
-| `LLM_MODEL` | Modello da chiamare | `qwen2.5:7b-instruct` (modello di casa) |
-| `LLM_BASE_URL` | Endpoint compatibile OpenAI | `http://127.0.0.1:11434/v1` (Ollama) |
-| `LLM_TIMEOUT` | Secondi di attesa della risposta del modello | 60 (modello di casa) |
+| `MAGGIORDOMO_DATA` | Cartella dei dati (registro, `case/`, database storico) | accanto al codice |
+| `TMDB_API_KEY` | Chiave per le locandine dei film (scheda Film) | la scheda spiega come accenderla |
+| `DIETRO_PROXY` | `1` quando c'e' un tunnel davanti (Tailscale, nginx) | l'app usa `remote_addr` |
 
-Le chiavi vanno messe prima di `./avvia.sh` e non finiscono mai nel repository. In alternativa si scrivono in un **file di testo** `segreto.txt` (o `segreto`, senza estensione) accanto a `app.py`, escluso da git, modello in `segreto.esempio.txt`. Forme accettate: `chiave: valore` / `chiave=valore` / `export chiave=valore` / il valore nudo su una riga — una parola tutta minuscola è l'area, il resto è la chiave, quindi l'ordine delle due righe non conta. Le etichette possono essere `chiave`/`area` (o `key`/`region`, `regione`). Restano validi anche `segreto.sh` e `segreto.bat` per chi li ha già. **L'app non le scrive**: non c'è un pannello né una rotta che salvi la chiave, perché il segreto non deve passare da una richiesta HTTP né essere riscritto da chi apre la pagina.
+Le chiavi vanno messe prima di `./avvia.sh` e non finiscono mai nel repository. In
+alternativa si scrivono in un **file di testo** `segreto.txt` (o `segreto`, senza
+estensione) accanto a `app.py`, escluso da git, modello in `segreto.esempio.txt`.
+**L'app non le scrive**: non c'e' un pannello ne' una rotta che salvi la chiave,
+perche' il segreto non deve passare da una richiesta HTTP ne' essere riscritto da
+chi apre la pagina.
 
-In questo ambiente la chiave va registrata fra i **segreti della conversazione** (non scritta in un file): il sistema la esporta come variabile d'ambiente prima di ogni comando, quindi `./avvia.sh` la trova e il container la ritrova anche dopo essere stato ricreato. Il nome della variabile deve coincidere esattamente con `AZURE_SPEECH_KEY`, altrimenti il codice non la vede.
+**Il segreto si esporta solo per i comandi che ne scrivono il nome.** L'iniezione
+scatta sul **nome esatto** che compare nel testo del comando: `./avvia.sh restart`
+da solo non basta, e il server riparte **senza** la chiave. Per riavviare con il
+cinema attivo:
 
-All'avvio `avvia.sh` dice se la voce neurale è attiva, e distingue il caso della variabile sola — l'errore più probabile — dal caso in cui non c'è nessuna configurazione. Un `giallo` "servono sia ... sia ..." significa che ne manca una.
+    TMDB_API_KEY="$TMDB_API_KEY" ./avvia.sh restart
 
-### Voce neurale cloud
-
-La voce del browser ha un tetto: dipende da quello che il sistema ha installato, quindi cambia — e peggiora — da un dispositivo all'altro. La voce neurale **non dipende dal dispositivo**: arriva da Azure, suona identica sul telefono e sul computer, ed è la differenza fra una voce che sembra una persona e un sintetizzatore.
-
-```bash
-AZURE_SPEECH_KEY="la-tua-chiave" AZURE_SPEECH_REGION="westeurope" ./avvia.sh
-```
-
-Con le due variabili presenti, il pannello vocale mostra il blocco **Voce neurale** e la conferma arriva da lì; le voci sono le ufficiali italiane (`it-IT-IsabellaNeural`, `it-IT-ElsaNeural`, `it-IT-DiegoNeural`…) incluse le più naturali **multilingua** e **HD**. Senza, resta la voce del sistema: **non c'è niente da configurare per continuare a usare l'app**.
-
-Se la chiave c'è ma è errata, o l'area non è quella della risorsa, l'app **ripiega in silenzio** sulla voce del browser: un comando a voce resta riuscito anche quando la voce non riesce a parlare.
-
-**La chiave resta sul server.** Il client chiede l'audio a `/api/voce/parla`, il server parla con Azure e restituisce solo l'MP3. È il motivo per cui la rotta non sta nel client: una chiave nel browser la legge chiunque apra gli strumenti di sviluppo, e da lì consuma il credito. Per lo stesso motivo le due rotte vocali **richiedono l'accesso** e senza password rispondono 401.
-
-**Costo.** Azure fattura i caratteri sintetizzati. Le conferme sono brevi e ripetitive, e l'app ne tiene conto: le frasi **già sentite** non si richiedono di nuovo, c'è un **limite di 600 caratteri** per richiesta, e l'audio non viene salvato. Il piano gratuito di Azure Speech copre abbondantemente un uso domestico.
-
-**Senza connessione** si sente la voce del sistema, senza messaggi d'errore: la neurale è la preferita, quella del browser è la rete di sicurezza. Su **iPhone** la primissima riproduzione può non partire perché iOS blocca l'audio finché l'utente non tocca la pagina: si sente la voce del sistema, e dal comando successivo funziona.
-
-La sintesi è in `voce_cloud.py`, e i nomi delle voci sono un sottoinsieme verificato di quelli ufficiali Azure: un nome inventato verrebbe rifiutato con un 400, quindi la validazione avviene prima della chiamata, dove l'errore è leggibile e non costa nulla.
-
-### L'area sbagliata sembra un guasto di rete
-
-L'indirizzo del servizio contiene l'area — `<area>.tts.speech.microsoft.com` —
-quindi un'area che non esiste è un nome che non si risolve: la richiesta non
-parte e il messaggio è **"Servizio vocale non raggiungibile: getaddrinfo failed"**.
-Parla di rete, ma è un refuso: si cerca il guasto dove non c'è.
-
-Per questo `_controlla_area()` ferma la chiamata **prima** di provare, dove
-l'errore si può spiegare: «L'area «italynorht» non esiste fra quelle Azure», con
-la variabile da correggere. `AREE_VALIDE` è l'elenco delle aree Azure Speech;
-`area_valida()` lo interroga. Vale sia per la sintesi sia per la trascrizione.
-
-La stessa lezione delle voci: **si valida prima della chiamata**, perché l'errore
-di Azure (o del sistema) è generico e non dice quale valore correggere.
+Il segno che e' andata bene: `avvia.sh` stampa `cinema: chiave TMDB attiva`.
 
 ## Accesso da ovunque
 
@@ -336,7 +289,8 @@ lasciarli scrivere a chiunque. In cambio Flask legge `X-Forwarded-For`,
 L'app **non ha indirizzi assoluti** (nessun `url_for(_external)`, nessun
 `http://` fisso nel client): per questo funziona dietro qualunque proxy senza
 configurazioni. Un test lo tiene tale, perche' un link assoluto in `http://`
-riporterebbe l'utente fuori dall'HTTPS — e li' il browser blocca il microfono.
+riporterebbe l'utente fuori dall'HTTPS e il browser segnalerebbe la pagina come
+non sicura.
 
 **Il sandbox di sviluppo e' effimero.** Il link `work-1-...` risponde solo
 finche' quella conversazione vive: se il container viene ricreato (succede, e si
@@ -355,8 +309,6 @@ cose con gli strumenti di Windows.
 - `windows\avvia.bat` — prepara l'ambiente (una venv separata, `.venv-win`, cosi'
   non si confonde con quella POSIX), installa le dipendenze, avvia il server e
   mostra i due indirizzi.
-- `segreto.esempio.txt` — modello della chiave Azure in testo semplice, da copiare
-  in `segreto.txt` (c'e' anche `windows\segreto.esempio.bat` per la forma a script).
 - `windows\installa.bat` — registra un'**attivita' pianificata** che parte
   all'accesso e riavvia se cade.
 - `windows\indirizzo.ps1` — trova l'indirizzo di rete.
@@ -366,30 +318,9 @@ cose con gli strumenti di Windows.
   niente e non tocca i segreti. Serve perche' le tre cause (tunnel, app spenta,
   proxy non dichiarato) si confondono fra loro, e il tunnel resta attivo anche
   ad app spenta.
-- `windows\verifica-modello.bat` (+ `windows\modello.ps1`) — controlla se il
-  modello di casa (Ollama) e' pronto: se risponde e se il modello che l'app si
-  aspetta e' scaricato. `avvia.bat` lo chiama a ogni avvio (poche righe, senza
-  fermare la finestra). La configurazione si **chiede all'app**
-  (`import comprensione`), non si riscrive nello script: due copie
-  della stessa regola divergono, e allora lo stato all'avvio mente — la stessa
-  scelta di `avvia.sh` per la voce Azure. Serve perche' il sintomo «il modello
-  non capisce» ha due cause (Ollama spento, modello non scaricato) che danno lo
-  stesso effetto. L'interruttore in Profilo non esiste piu': la comprensione col
-  modello e' sempre attiva, quindi non e' piu' una causa del sintomo.
 
 Cose che sembrano dettagli e non lo sono:
 
-- **Lo stato del modello si legge dalla cartella dell'app, non da `windows\`.**
-  `avvia.bat` fa `cd /d "%~dp0"` (entra in `windows\`) e poi chiama
-  `modello.ps1`, che esegue `python -c "import comprensione"`. Il processo python
-  eredita la cartella corrente, e da `windows\` i moduli non si trovano:
-  l'import falliva e lo stato diceva «Modello: non riesco a leggere la
-  configurazione dell'app. Avvia l'app una volta con avvia.bat e riprova» —
-  proprio mentre l'utente **stava** usando `avvia.bat` e tutto era a posto. Il
-  rimedio e' `Push-Location $App` intorno alla chiamata. Il difetto e' di
-  **percorso**, quindi non si vede leggendo il codice: il test
-  `test_lo_stato_del_modello_si_legge_anche_da_windows` esegue il comando vero
-  dalla cartella dell'app e pretende che risponda.
 - **L'avvio automatico e' un'attivita' pianificata, non un collegamento nella
   cartella di avvio.** Il collegamento fa partire l'app una volta; se poi cade,
   resta caduta. In un'app di casa la differenza e' che nessuno se ne accorge. Si
@@ -401,18 +332,6 @@ Cose che sembrano dettagli e non lo sono:
   codice si legge e si prova.
 - **Non serve il permesso di amministratore.** L'attivita' e' dell'utente, parte al
   suo accesso. Chiedere privilegi per un'app di casa e' un ostacolo inutile.
-- **`localhost` e' un indirizzo sicuro per il browser, un IP di rete no.** Sul
-  computer il microfono funziona, dal telefono no: i browser pretendono una
-  connessione sicura per ascoltare, e `localhost` e' considerato tale, mentre
-  `192.168.x.x` no. Non e' una svista da correggere: e' il motivo per cui sul
-  telefono l'app consulta e parla ma non detta, e per cui il microfono dal telefono
-  richiederebbe un certificato (`waitress` non supporta HTTPS: servirebbe un proxy
-  davanti).
-- **Il repository e' pubblico, quindi la chiave Azure sta in `segreto.bat`.** Il
-  codice sta su GitHub, `avvia.bat` compreso: una `set AZURE_SPEECH_KEY=...` scritta
-  li' finirebbe pubblica al primo push. `windows/segreto.bat` e' in `.gitignore` e
-  `avvia.bat` lo chiama con `call` se esiste, quindi la chiave resta sulla macchina
-  e il comportamento senza chiave non cambia (voce del sistema).
 - **Il branch e' `main`.** Un clone normale lo prende gia': non c'e' nessun
   `git checkout` da fare, e `windows/` c'e'. (Il vecchio branch di lavoro `gg` e'
   stato cancellato: non serve piu'.)
@@ -503,9 +422,9 @@ un processo che credeva morto. In piu' riavvia il server a ogni tocco di file.
 `app.avvia()` usa quindi `waitress` (multi-thread, senza ricaricatore) e ripiega
 sul server di sviluppo senza ricaricatore se manca: l'app parte comunque.
 
-`waitress` **non supporta HTTPS**: e' fatto per stare dietro a un proxy. Se un
-giorno serve la voce dal telefono, davanti ci vuole qualcosa che termini TLS
-(nginx, Caddy), non una modifica a questo codice.
+`waitress` **non supporta HTTPS**: e' fatto per stare dietro a un proxy. Per
+l'HTTPS davanti ci vuole qualcosa che termini TLS (nginx, Caddy, Tailscale
+Funnel), non una modifica a questo codice.
 
 Il log del server dice **quale** modalita' e' attiva (`Server (waitress) su ...`).
 Vale la pena perche' il log finisce in un file e non in un terminale: senza
@@ -564,10 +483,10 @@ puo' passare.
 
 ## Case separate
 
-Ogni **casa** ha il suo database: ricette, dispensa, piano, spesa, pulizie, FAQ,
+Ogni **casa** ha il suo database: ricette, dispensa, piano, spesa, FAQ,
 progetti e magazzino non si vedono fra case diverse. La separazione è un **file di
 database distinto** (`case/case-<slug>.db`), non una colonna `house_id`: le tabelle
-sono diciassette e le query cinquanta, e una colonna dimenticata da qualche parte
+sono quindici e le query cinquanta, e una colonna dimenticata da qualche parte
 mostrerebbe i dati di una casa a un'altra. `get_db()` (`app.py`) apre il file giusto
 e tutte le query restano com'erano: **non aggiungere filtri per casa alle query**, la
 separazione è già nel file.
@@ -610,7 +529,7 @@ Conseguenze pratiche per chi mette mano al codice:
   creava `cucina.db`, secondo avvio lo registrava come casa "Casa" senza niente
   dentro. Il controllo su "qualche dato" e non "qualche ricetta" è voluto: c'è
   chi usa l'app solo per le FAQ, e scartare il suo file lo lascerebbe senza
-  accesso. `chores` è escluso dal controllo perché le voci le semina lo schema.
+  accesso.
   Il controllo è sicuro perché lì il registro è vuoto per costruzione: per
   svuotare il database servirebbe una casa, e una casa lo renderebbe non vuoto.
 - **Nei test** il registro e la cartella delle case sono deviati su una cartella
@@ -619,7 +538,7 @@ Conseguenze pratiche per chi mette mano al codice:
   e la `anon` no: i test dell'accesso usano `anon`.
 - **I test sono spezzati per modulo**: un tempo erano un solo `test_cucina.py` da
   quasi 12.000 righe, ora sono `test_*.py` (uno per area: `test_cinema.py`,
-  `test_voce.py`, `test_igiene.py`…). Le **fixture** (percorsi dei dati, `client`,
+  `test_tv.py`, `test_app.py`…). Le **fixture** (percorsi dei dati, `client`,
   `casa_test`, `anon`) stanno in `conftest.py`, dove pytest le scopre da sola;
   gli **helper** e le costanti condivise in `test_comuni.py`, che ogni file importa
   con `from test_comuni import *`. Aggiungendo un test si usa il file dell'area;
@@ -642,8 +561,8 @@ Conseguenze pratiche per chi mette mano al codice:
   categorie, unità e quantità di tutto il ricettario.
 
 **Il resto delle convenzioni è diviso per argomento** (il blocco era ~54 KB, metà
-di questo file): ricette/ricettario, spesa, home, igiene, dispensa, magazzino,
-progetti, voce, FAQ e cassaforte. Prima di toccare uno di questi sottosistemi,
+di questo file): ricette/ricettario, spesa, home, dispensa, magazzino,
+progetti, FAQ e cassaforte. Prima di toccare uno di questi sottosistemi,
 apri il documento corrispondente in `docs/` (vedi «Approfondimenti»).
 
 ## Interfaccia mobile
@@ -653,9 +572,12 @@ Il layout sotto i 560px è una sola colonna. Tre vincoli da non rompere quando s
 - Gli input del telefono usano `font-size: 16px`: sotto questa soglia iOS ingrandisce la pagina al primo tocco e non torna indietro.
 - La dispensa è una tabella che diventa elenco di schede. Le etichette di colonna arrivano da `data-label` sulle celle, generato in `renderPantry`, e sono mostrate via `::before`: aggiungendo una colonna va aggiunto anche il `data-label`.
 - I bersagli toccabili hanno `min-height: 42px`.
-- Il pulsante vocale è `position: fixed` in basso, quindi `main` ha `padding-bottom` generoso: senza, il pulsante coprirebbe l'ultima voce delle liste. Lo `z-index` (40) è sotto i modali, così non galleggia sopra le finestre aperte. Il pulsante Home flottante (`.home-fab`) sta **accanto** al microfono, subito a sinistra: i due formano un gruppetto **centrato** (non agli angoli opposti, come prima). Il centro della coppia cade a metà schermo quando l'offset è uguale dai due lati — `right: calc(50% - 66px)` sul microfono e `left: calc(50% - 66px)` sulla Home — così resta in mezzo a qualsiasi larghezza con lo stesso distacco di 16px fra i due; un offset fisso in pixel la centrerebbe ma la lascerebbe larga come lo schermo (`test_i_pulsanti_fluttanti_sono_al_centro`). Sul telefono i pulsanti sono 54px e l'offset scende a 62px per lo stesso distacco. Se un domani si aggiunge un terzo pulsante, va ricalcolato l'offset perché la coppia resti centrata.
-- **Il pulsante vocale flottante è nascosto in home** (`tornaAlleSezioni` lo rimette `hidden`), perché lì non c'è una sezione da cui parlare. Al suo posto c'è `.home-mic`, dentro l'hero: è push-to-talk come il flottante (si tiene premuto e si parla), e un tocco breve apre il pannello. Il pannello `#voice` sta **fuori** da `#app`, quindi funziona anche a sezioni chiuse — ma i comandi che ricaricano una scheda chiamano `apreSezioneDella()`, che apre prima l'area giusta. Senza, la scheda si attiverebbe sotto un'intestazione che non le appartiene.
-- `.voice-box` ha `max-height: 100%; overflow-y: auto`: su schermi bassi (telefono piccolo, tastiera aperta) scorre dentro di sé invece di spingere la ✕ fuori dallo schermo. Senza, il pannello diventa impossibile da chiudere.
+- **Il pulsante Home flottante** (`.home-fab`) sta in basso al centro
+  (`left: calc(50% - 29px)`, metà della sua larghezza): resta in mezzo a
+  qualsiasi schermo invece di appiccicarsi a un angolo
+  (`test_il_pulsante_home_e_al_centro`). Sul telefono è 54px e l'offset scende a
+  27px. `main` ha `padding-bottom` generoso, altrimenti coprirebbe l'ultima voce
+  delle liste, e lo `z-index` (40) sta sotto i modali.
 
 ## Stile
 
@@ -686,44 +608,17 @@ chromium --headless=new --no-sandbox --window-size=390,844 --screenshot=/tmp/pro
 Playwright **non** è in `requirements.txt` e va installato a parte (`./.venv/bin/pip install playwright`; Chromium c'è già, si punta con `executable_path="/usr/bin/chromium"`). Serve a controllare overflow orizzontale, aree toccabili e contrasto su viewport diversi — è utile proprio quando si tocca il CSS della home, dove un pulsante con testo può andare a capo o allargare la pagina su schermo stretto.
 
 Attenzione quando si controlla una pagina con l'estrattore di testo: comprime gli
-spazi e incolla tra loro elementi adiacenti (`IgienePulizie di casa`). Un blocco
+spazi e incolla tra loro elementi adiacenti (`AppuntiLavori in corso`). Un blocco
 popolato può sembrare vuoto, e `<details>` chiusi non mostrano il contenuto — che è
 esattamente il comportamento voluto, non un errore. Prima di concludere che qualcosa
 non è renderizzato, conviene guardare gli elementi interattivi (`browser_get_state`)
 o i dati delle API: se i dati ci sono e i nodi ci sono, il problema è nell'estrattore.
 
-## La chiave Azure si configura prima di avviare, non dall'app
-
-La chiave entra **solo** dall'ambiente o da un file accanto all'app
-(`segreto.txt`, `segreto`, `segreto.sh`, `segreto.bat`), prima dell'avvio. Non
-esiste una rotta che la salvi e nella pagina non c'e' nessun campo che la chieda:
-l'app non deve poter riscrivere il proprio segreto, e la chiave non deve passare
-da una richiesta HTTP. Un pannello "incolla qui la chiave" e' stato rimosso
-apposta, insieme a `POST /api/voce/configura`, `voce_cloud.salva_config` e
-`voce_cloud.verifica`.
-
-Cosa resta al suo posto: `voce_cloud._leggi_file_segreto` legge i file **da
-sola** quando l'ambiente non ha la chiave, e `avvia.sh` lo stato lo **chiede
-all'app** (`stato_voce` chiama `voce_cloud.chiave()`/`regione()`) invece di
-riparsare i file in bash. Il riconoscimento delle forme sta in un posto solo:
-quando due copie divergono, lo stato all'avvio mente — ed e' proprio il caso che
-`stato_voce` esiste per evitare.
-
-`segreto.txt` vive accanto all'app, che in questo ambiente e' `/workspace/...`:
-sopravvive ai riavvii ma **non e' eterno**, e quando il workspace viene ricreato
-sparisce. Per questo all'avvio lo stato della voce si stampa sempre: e' la
-diagnosi che evita di cercare nell'app un problema che sta in un file assente.
-
-Il repository e' pubblico, quindi la chiave non ci entra in nessuna forma. Non si
-puo' nemmeno metterla nei segreti di GitHub e rileggerla da sola: il token di
-questa app non ha i permessi di Actions, e comunque un repo pubblico non e' un
-posto per un segreto.
-
 ## La pagina non resta in memoria nel browser
 
 Il server manda `Cache-Control: no-cache, no-store, must-revalidate` su tutto
-tranne le risposte che scelgono da sole la loro scadenza (le foto delle voci, la
-voce di conferma di un comando). Prima non lo faceva, e una modifica alla pagina
+tranne le risposte che scelgono da sole la loro scadenza (le foto delle voci del
+magazzino, le locandine dei film). Prima non lo faceva, e una modifica alla pagina
 restava invisibile nel browser **per giorni**: sembrava che l'app non fosse stata
 aggiornata, mentre il server serviva già la versione nuova. Si cercava un guasto
 che non c'era.
@@ -776,8 +671,8 @@ ricetta) riuscisse a iniettare markup.
 Tre cose che non sono ovvie:
 
 - **Stanno in un `after_request` a parte**, non in quello della cache. Quello
-  della cache **esce subito** per le risorse versionate (le foto, la voce di
-  conferma) perché scelgono da sole la loro scadenza: mettere le intestazioni lì
+  della cache **esce subito** per le risorse versionate (le foto del magazzino)
+  perché scelgono da sole la loro scadenza: mettere le intestazioni lì
   significherebbe non averle proprio su quelle risposte. Un secondo
   `after_request` le applica a tutto.
 - **La CSP ha un `nonce` per pagina, non `'unsafe-inline'` per gli script.** La
@@ -806,12 +701,10 @@ si porta dietro ~50k token di contesto a ogni turno.
 
 | Quando ti serve… | Apri |
 | --- | --- |
-| Voce: comandi, push-to-talk (il default), "Hey GG"/sveglia, microfono, voce neurale | `docs/voce-e-ascolto.md` |
-| Capire i comandi col modello (LLM/Ollama) | `docs/comprensione-llm.md` |
 | TV, notizie, quiz, arte, Giochi, GYM, Cinema | `docs/tv-cinema-giochi.md` |
 | Calendario degli impegni e promemoria | `docs/calendario.md` |
 | Convenzioni: ricette, spesa, dispensa, home | `docs/convenzioni-cucina.md` |
-| Convenzioni: migrazioni, magazzino, progetti, igiene | `docs/convenzioni-dati-igiene.md` |
+| Convenzioni: migrazioni, magazzino, progetti | `docs/convenzioni-dati.md` |
 | Convenzioni: pasti, FAQ, cassaforte, biometria, profili | `docs/convenzioni-faq-profili.md` |
 
 L'architettura di base resta qui sotto; i moduli elencati in "Architettura" hanno
@@ -835,8 +728,8 @@ Tre cose che il tema ha richiesto e non sono ovvie:
   **toglie** l'attributo invece di scriverlo, cosi' non esistono due regole da
   tenere allineate (`html[data-tema="scuro"]` e una per il chiaro).
 - **Il tema e' del dispositivo, non della casa.** Chi entra dal telefono la sera lo
-  vuole scuro e il computer di giorno no, quindi la scelta sta in `localStorage`
-  come timbro e suono, non nel database.
+  vuole scuro e il computer di giorno no, quindi la scelta sta in `localStorage`,
+  non nel database.
 
 Il colore e' passato **tutto** per le variabili CSS: prima c'erano una decina di
 `#...` fuori dalla palette (il cielo di fondo, le nuvole, l'intestazione delle
@@ -844,26 +737,6 @@ tabelle, il riquadro d'errore) e sarebbero rimasti chiari in tema scuro. Un test
 lo verifica in modo oggettivo (`test_il_tema_scuro_e_l_opposto_di_quello_chiaro`):
 calcola la **luminanza** di `--paper` e `--ink` nelle due palette e pretende che
 siano invertite.
-
-## Le domande non sono ordini
-
-`voice.parse` riconosce le domande **prima** di ogni altro ramo. Senza, "che cosa
-c'è in dispensa" contiene un luogo ("dispensa") e un verbo ("c'è"), quindi veniva
-eseguita e scriveva in dispensa una voce chiamata "che cosa c'e" — e quella voce
-sbagliata resta lì per sempre. Una domanda risposta male è peggio di una domanda
-senza risposta.
-
-L'avvio è una parola interrogativa **all'inizio** (`_DOMANDA_AVVIO`): così "metti
-il sale, che serve" resta un comando. "vorrei sapere se c'è il latte" e "dimmi
-quante ricette ho" sono domande, quindi la regex copre anche le forme di cortesia.
-La risposta si costruisce in `_rispondi_domanda` (`app.py`) e viene **letta ad
-alta voce**: è una frase in italiano, non un elenco di dati.
-
-Attenzione ai nomi delle colonne, che non sono quelli che si indovinano: `pantry`
-**non ha** una colonna `name` (il nome sta in `ingredients`, unito per
-`ingredient_id`), `chores` **non ha** `title`/`done`/`next_due` ma `name` e
-`active`, e la scadenza si ricava con `igiene.scadenza()` come fa `/api/chores`.
-Indovinarli dà un `OperationalError` a runtime, non un errore di sintassi.
 
 ## Icone degli alimenti in dispensa
 

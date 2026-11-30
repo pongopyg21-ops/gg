@@ -283,11 +283,9 @@ test dopo fallisce con «disk I/O error». È un difetto del test, non dell'app.
 ### Le schede della sezione TV
 
 La TV è una sezione con **cinque sotto-schede** — Intrattenimento (video di
-casa), Notizie, Quiz, Film, Giochi — sulla stessa forma delle schede dell'Igiene:
-`.ch-nav` con `data-tvp` / `data-tvp-panel`, un pannello solo aperto
-(`mostraTvPanel` in `app.js`). Prima erano in un'unica colonna, e per arrivare ai
-film si scorreva oltre quindici video: separarle è la stessa scelta fatta per
-l'Igiene.
+casa), Notizie, Quiz, Film, Giochi: `.ch-nav` con `data-tvp` / `data-tvp-panel`,
+un pannello solo aperto (`mostraTvPanel` in `app.js`). Prima erano in un'unica
+colonna, e per arrivare ai film si scorreva oltre quindici video.
 
 Due cose che sembrano dettagli e non lo sono:
 
@@ -295,11 +293,10 @@ Due cose che sembrano dettagli e non lo sono:
   aprendo l'area (una richiesta per fonte, come prima); cambiare sotto-scheda
   mostra e nasconde, non richiama il server. `mostraTvPanel` non e' un
   `renderTv`.
-- **I selettori dell'Igiene vanno scopati per sezione.** `mostraChPanel` e il
-  suo gestore usano `#tab-igiene .ch-nav-btn` e `#tab-igiene [data-chp-panel]`:
-  con due `.ch-nav` nel documento, un selettore globale farebbe spegnere la
-  scheda sbagliata (o accendere due pannelli). Le classi sono condivise apposta
-  — la forma è la stessa — ma la ricerca è per contenitore.
+- **I selettori delle schede vanno scopati per sezione.** `mostraTvPanel` usa
+  `#tab-intrattenimento .tv-nav-btn` e `#tab-intrattenimento [data-tvp-panel]`:
+  `.ch-nav` è condivisa con le altre schede della TV e con i Giochi, quindi un
+  selettore globale farebbe spegnere il pannello sbagliato.
 
 Il **gioco** (Giochi) non è più una voce della barra in basso: è una sotto-scheda
 della TV. Siccome non c'è più un clic sulla barra da ascoltare, `snake.js` si
@@ -431,10 +428,9 @@ lucchetto, stessa regola «quello che si è scaricato resta». Le differenze:
   piattaforme di streaming», non al cinema né a noleggio.
 - **Serve una chiave** (`TMDB_API_KEY`). Senza, la sezione non è un guasto: è
   una cosa da accendere, e `messaggio_stato()` dice come. La chiave si legge
-  dall'ambiente o da un file `segreto.*` accanto all'app (stessa regola di
-  `voce_cloud` e `comprensione`, con l'etichetta `tmdb:`), **non si salva mai
-  dall'app** e non compare nella risposta.
-  **La stessa trappola dei segreti della voce vale qui.** Il sistema inietta il
+  dall'ambiente o da un file `segreto.*` accanto all'app (con l'etichetta
+  `tmdb:`), **non si salva mai dall'app** e non compare nella risposta.
+  **La trappola del nome esatto vale qui.** Il sistema inietta il
   segreto solo per i comandi in cui compare il **nome esatto** `TMDB_API_KEY`:
   `./avvia.sh` da solo non basta e il server riparte **senza** la chiave — la
   sezione dice «Cinema non ancora acceso», che sembra un guasto mentre è una

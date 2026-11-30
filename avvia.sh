@@ -19,7 +19,6 @@
 #   ./avvia.sh test       esegue i test nella venv del progetto
 #   ./avvia.sh pubblica   fa il push su GitHub e verifica che sia arrivato
 #   ./avvia.sh nuovachiave  rigenera la chiave SSH per il push
-#   ./avvia.sh diagnosi    dice da dove vengono chiave e area della voce
 #
 # La sorveglianza (`sorveglia.sh`) sta su da sola: se il container viene
 # ricreato e il server muore, lei lo riavvia. Avviarla a mano era il passo che si
@@ -39,65 +38,10 @@ DB_FILE="${CUCINA_DB:-$BASE_DIR/cucina.db}"
 
 PYTHON="${PYTHON:-python3}"
 
-# --- voce neurale ---------------------------------------------------------
-# La chiave puo' stare in un file accanto all'app invece che nell'ambiente: e'
-# anzi il modo normale, perche' cosi' non va riesportata a ogni avvio. L'app
-# quel file lo legge da sola (`voce_cloud`), quindi qui non si legge niente: si
-# **chiede** all'app quali valori ha trovato, e si dice il vero.
-#
-# Perche' non si rilegge il file anche in bash: le forme di file sono piu' d'una
-# (`segreto.txt` di testo semplice, `segreto.sh` a script, `segreto.bat` su
-# Windows) e riscrivere qui il riconoscimento significherebbe due logiche da
-# tenere allineate. Quando divergono, lo stato all'avvio mente: e' proprio il
-# caso che questo pezzo di script esiste per evitare. Una sola fonte di verita',
-# quella dell'app.
-#
-# Solo lettura: `voce_cloud.chiave()` e `regione()` non scrivono niente e non
-# parlano con la rete. Se l'interprete non c'e' ancora (prima `./avvia.sh` non
-# ha preparato la venv), si ripiega sulle sole variabili d'ambiente.
-
-stato_voce() {
-  local py="$VENV_PYTHON" esito chiave regione area_ok area_da
-  [ -x "$py" ] || py="$SYS_PYTHON"
-  esito="$(cd "$BASE_DIR" && "$py" -c \
-    'import voce_cloud as v; print(v.chiave()); print(v.regione()); print(v.area_valida(v.regione())); print(v.origine("AZURE_SPEECH_REGION"))' 2>/dev/null)"
-  chiave="$(printf '%s\n' "$esito" | sed -n '1p')"
-  regione="$(printf '%s\n' "$esito" | sed -n '2p')"
-  area_ok="$(printf '%s\n' "$esito" | sed -n '3p')"
-  area_da="$(printf '%s\n' "$esito" | sed -n '4p')"
-  # l'interprete non ha risposto: si guarda l'ambiente, che e' la seconda fonte
-  [ -n "$chiave" ] || chiave="${AZURE_SPEECH_KEY:-}"
-  [ -n "$regione" ] || regione="${AZURE_SPEECH_REGION:-}"
-
-  if [ -n "$chiave" ] && [ -n "$regione" ]; then
-    # L'area sbagliata non e' "voce attiva": l'indirizzo del servizio contiene
-    # l'area, quindi un refuso non risolve e la voce non parte. Dire "attiva" lo
-    # manderebbe a cercare un guasto di rete che non c'e'.
-    if [ "$area_ok" = "True" ] || [ -z "$area_ok" ]; then
-      verde "  voce neurale Azure attiva (area: $regione)"
-    else
-      giallo "  voce neurale NON attiva: l'area «$regione» non esiste fra quelle Azure."
-      # da quale file viene: senza, si corregge il file sbagliato e l'errore resta
-      [ -n "$area_da" ] && echo "  L'area e' letta da: $area_da"
-      giallo "  Correggi AZURE_SPEECH_REGION (es. italynorth, westeurope) e riavvia."
-    fi
-  elif [ -n "$chiave" ] || [ -n "$regione" ]; then
-    giallo "  voce neurale non attiva: servono sia AZURE_SPEECH_KEY sia AZURE_SPEECH_REGION"
-  else
-    echo "  voce: quella del sistema (per la voce neurale servono chiave e area)"
-    echo "        In questo ambiente la chiave va registrata fra i segreti della"
-    echo "        conversazione, col nome AZURE_SPEECH_KEY: il sistema la esporta a"
-    echo "        ogni avvio e il container ricreato la ritrova. Un segreto.txt qui"
-    echo "        non basta: viene ricreato col container e sparisce a ogni sessione."
-    echo "        Su una macchina tua, invece, il file accanto al programma va bene."
-    echo "        Poi: ./avvia.sh diagnosi  (deve dire 'da: ambiente')"
-  fi
-}
-
 # --- cinema (chiave TMDB) ----------------------------------------------------
-# Stessa lezione della voce, per un'altra chiave: entra dall'ambiente o da un
-# file, e il **nome esatto** (`TMDB_API_KEY`) deve comparire nel comando che
-# avvia il server, altrimenti il segreto non viene iniettato e la sezione dice
+# La chiave del Cinema entra dall'ambiente o da un file, e il **nome esatto**
+# (`TMDB_API_KEY`) deve comparire nel comando che avvia il server, altrimenti il
+# segreto non viene iniettato e la sezione dice
 # "Cinema non ancora acceso" — che sembra un guasto dell'app mentre e' una
 # variabile non passata. Dire subito se la chiave c'e' fa risparmiare la caccia.
 
@@ -359,10 +303,6 @@ avvia() {
     verde "Server attivo su http://127.0.0.1:$PORT/ (pid ${pid:-?})"
     [ -n "${PUBLIC_URL:-}" ] && echo "  $PUBLIC_URL"
     echo "  log: $LOG_FILE"
-    # la voce neurale e' l'unica cosa che si configura fuori dal progetto: dire
-    # subito se e' stata letta evita di cercare un problema nell'app quando la
-    # causa e' una variabile d'ambiente non passata al server
-    stato_voce
     stato_cinema
     avvia_sorveglianza
     return 0
@@ -388,7 +328,6 @@ stato() {
     else
       giallo "  sorveglianza: non attiva — './avvia.sh sorveglianza' per accenderla"
     fi
-    stato_voce
     stato_cinema
     return 0
   fi
@@ -524,27 +463,6 @@ ASKPASS
   fi
 }
 
-# Mostra da dove vengono chiave e area della voce: il file esatto, o l'ambiente.
-#
-# Serve davanti al caso che fa perdere piu' tempo: si corregge un file e l'errore
-# resta, perche' il valore vero viene da un altro posto. Su Windows `avvia.bat`
-# chiama `windows\segreto.bat`, che **imposta l'ambiente** (`set`): da li' in poi
-# `segreto.txt` non viene nemmeno guardato. Qui si vede quale dei due comanda.
-# La chiave non si stampa: solo le prime lettere e la lunghezza.
-diagnosi_voce() {
-  prepara_ambiente || return 1
-  (cd "$BASE_DIR" && "$PYTHON" - <<'PY'
-import voce_cloud as v
-chiave, area = v.chiave(), v.regione()
-print("chiave :", (f"{chiave[:4]}… ({len(chiave)} caratteri)" if chiave else "(nessuna)"))
-print("        da:", v.origine("AZURE_SPEECH_KEY") or "(nessuna fonte)")
-print("area   :", area or "(nessuna)")
-print("        da:", v.origine("AZURE_SPEECH_REGION") or "(nessuna fonte)")
-print("area valida:", "si" if v.area_valida(area) else "NO — non e' un'area Azure")
-PY
-  )
-}
-
 # Genera una nuova chiave SSH per il push, e stampa la parte pubblica da
 # aggiungere su GitHub.
 #
@@ -598,13 +516,12 @@ case "${1:-avvia}" in
   test|tests)    testa ;;
   pubblica|push) pubblica "$@" ;;
   nuovachiave)   nuova_chiave "$@" ;;
-  diagnosi)      diagnosi_voce ;;
   -h|--help|help)
     sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *)
     rosso "Comando sconosciuto: $1"
-    echo "Uso: $0 [avvia|stop|restart|status|sorveglianza|log|test|pubblica|nuovachiave|diagnosi]"
+    echo "Uso: $0 [avvia|stop|restart|status|sorveglianza|log|test|pubblica|nuovachiave]"
     exit 2
     ;;
 esac

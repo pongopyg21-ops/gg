@@ -25,10 +25,9 @@ def test_il_weekend_e_il_sabato_e_la_domenica():
         atteso = calendario._data(c["iso"]).weekday() >= 5
         assert c["weekend"] is atteso
 
-def test_i_giorni_di_distanza_seguono_il_segno_delle_pulizie():
-    """Stessa convenzione di `igiene.scadenza`: negativo se e' passato, 0 oggi,
-    positivo se deve venire. Chi legge i due moduli non deve ricordare due
-    regole diverse."""
+def test_i_giorni_di_distanza_seguono_il_segno_della_data():
+    """Convenzione dei giorni residui: negativo se e' passato, 0 oggi,
+    positivo se deve venire."""
     s = calendario.stato_impegno("2026-09-10", oggi="2026-09-12", promemoria=0)
     assert s["giorni"] == -2 and s["passato"] and s["in_ritardo"]
     s = calendario.stato_impegno("2026-09-12", oggi="2026-09-12", promemoria=0)

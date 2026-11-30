@@ -33,28 +33,6 @@ def test_avvio_avvisa_se_la_chiave_del_cinema_manca():
     uscita = esito.stdout + esito.stderr
     assert "cinema: chiave TMDB attiva" in uscita, uscita
 
-def test_il_tetto_della_voce_non_lascia_muti_per_venti_secondi(client):
-    """Il difetto riferito: dopo il "Si." l'assistente torna muto e non trascrive
-    i comandi. La causa e' il tetto dell'attesa di "fine parlato": se la sintesi
-    non annuncia la fine (succede), la pausa durava fino a 20 s **fissi**, e in
-    quei venti secondi il microfono resta chiuso.
-
-    Si esegue `tettoVoceMs` **vera**: il tetto dev'essere proporzionale alla
-    frase, cosi' una parola come "Si." non fa aspettare venti secondi."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    blocco = _estrai_funzione_js(js, "tettoVoceMs")
-    d = _esegui_node(blocco + """
-console.log(JSON.stringify({
-  si: tettoVoceMs('Si.'),
-  comandi: tettoVoceMs('Comandi.'),
-  lunga: tettoVoceMs('Fatto. Farina in dispensa, 2 kg.'),
-}));""")
-    # una parola breve: pochi secondi, non venti
-    assert d["si"] <= 3000, d
-    assert d["comandi"] <= 3500, d
-    # una conferma lunga ha piu' tempo, ma sempre sotto il vecchio tetto fisso
-    assert d["lunga"] > d["si"]
-    assert d["lunga"] <= 12000
 
 def test_il_cinema_vive_dentro_la_sezione_tv(client):
     """Il Cinema non e' piu' una sezione a se': e' intrattenimento come i video
@@ -717,18 +695,3 @@ def test_la_tabella_dei_film_eliminati_arriva_anche_a_un_db_vecchio(monkeypatch)
     assert "cinema_nascosti" in nomi
     app_module.init_db(path)  # rieseguire non deve fallire
 
-def test_il_riquadro_igiene_ha_l_anello_e_la_fascia_di_colore(client):
-    """La grafica dell'Igiene: il riquadro «adesso» ha una fascia d'accento e un
-    anello che mostra quanto si e' fatto. Sono la parte visibile del lavoro, e
-    vanno provati insieme al markup che li disegna."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    assert 'class="ch-ring"' in js
-    assert "ch-hero-main" in js and "ch-hero-meta" in js
-    assert "aria-label=" in js and "attività fatte oggi" in js
-    css = client.get("/static/style.css").get_data(as_text=True)
-    assert ".ch-ring" in css
-    assert "conic-gradient" in css, "l'anello si disegna col gradiente conico"
-    assert "--pct" in css
-    # la riga ha il colore dell'ambiente: raggruppa le voci della stessa zona
-    assert '.ch-area[data-area="cucina"]' in css
-    assert "areaChiave" in js

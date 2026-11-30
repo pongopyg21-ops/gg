@@ -163,86 +163,9 @@ def test_ogni_casa_vede_solo_le_sue_foto(anon):
     assert anon.get(f"/api/storage/{sid_a}/photo").status_code == 404
     assert anon.get("/api/storage").get_json() == []
 
-def test_pulizie_vecchie_si_riallineano_al_catalogo(tmp_path):
-    """Una casa gia' avviata deve ricevere la nuova routine, non tenerla vecchia.
 
-    Il seme non tocca le righe esistenti, quindi senza questo passaggio chi usa
-    l'app da prima continuerebbe a vedere le voci che il catalogo ha tolto — la
-    voce unita e "Arieggiare le stanze" — e il riordino non arriverebbe mai
-    proprio a chi ha piu' da guadagnarci.
-    """
-    percorso = str(tmp_path / "vecchia.db")
-    app_module.init_db(percorso)
-    with closing(sqlite3.connect(percorso)) as con:
-        # com'era il database prima: la voce unita, che il catalogo ha assorbito
-        # in "Riordino generale"
-        con.execute("INSERT INTO chores (name, area, frequency, minutes, month) "
-                    "VALUES ('Raccogliere gli oggetti fuori posto', 'Tutta la casa', 'giornaliera', 5, NULL)")
-        con.commit()
 
-    app_module.init_db(percorso)
 
-    with closing(sqlite3.connect(percorso)) as con:
-        nomi = {r[0] for r in con.execute("SELECT name FROM chores")}
-        assert "Raccogliere gli oggetti fuori posto" not in nomi, "la voce unita va tolta"
-        assert "Arieggiare le stanze" not in nomi, "la voce non e' piu' un lavoro da spuntare"
-
-def test_le_quotidiane_sono_tre(tmp_path):
-    """Le attivita' quotidiane sono tre, non quattro.
-
-    La giornata fissa deve restare una routine breve: le voci che dicevano la
-    stessa cosa sono state unite e "Arieggiare le stanze" e' stata tolta, perche'
-    e' aprire le finestre mentre si fa altro, non un lavoro a se'."""
-    voci = igiene.catalogo()
-    quotidiane = [v for v in voci if v["frequency"] == "giornaliera"]
-    assert len(quotidiane) == 3
-    nomi = {v["name"] for v in quotidiane}
-    assert "Arieggiare le stanze" not in nomi
-    # e il piano di oggi non le gonfia: le tre voci restano sotto il budget
-    assert sum(v["minutes"] for v in quotidiane) <= 25
-
-def test_pulizie_rimozione_non_perde_i_completamenti(tmp_path):
-    """Togliere una voce non deve cancellare il lavoro registrato su di essa.
-
-    La voce unita aveva dei completamenti spuntati dall'utente: spostarli sulla
-    sostituta li conserva, cancellarli sarebbe una perdita silenziosa.
-    """
-    percorso = str(tmp_path / "vecchia.db")
-    app_module.init_db(percorso)
-    with closing(sqlite3.connect(percorso)) as con:
-        con.execute("INSERT INTO chores (name, area, frequency, minutes, month) "
-                    "VALUES ('Raccogliere gli oggetti fuori posto', 'Tutta la casa', 'giornaliera', 5, NULL)")
-        vecchio_id = con.execute(
-            "SELECT id FROM chores WHERE name = 'Raccogliere gli oggetti fuori posto'").fetchone()[0]
-        con.execute("INSERT INTO chore_log (chore_id, date, minutes) VALUES (?, '2026-09-20', 6)",
-                    (vecchio_id,))
-        con.commit()
-
-    app_module.init_db(percorso)
-
-    with closing(sqlite3.connect(percorso)) as con:
-        righe = con.execute(
-            """SELECT c.name, l.date FROM chore_log l JOIN chores c ON c.id = l.chore_id""").fetchall()
-        assert ("Riordino generale", "2026-09-20") in righe, "il completamento segue la sostituta"
-
-def test_pulizie_minuti_ritoccati_a_mano_non_si_perdono(tmp_path):
-    """La migrazione non riallinea i minuti: la stima dell'utente resta.
-
-    I minuti sono una stima che l'utente puo' correggere, e il riallineamento
-    del catalogo non li tocca: correggerla a forza cancellerebbe la sua
-    correzione a ogni richiesta.
-    """
-    percorso = str(tmp_path / "vecchia.db")
-    app_module.init_db(percorso)
-    with closing(sqlite3.connect(percorso)) as con:
-        con.execute("UPDATE chores SET minutes = 7 WHERE name = 'Riordino generale'")
-        con.commit()
-
-    app_module.init_db(percorso)
-
-    with closing(sqlite3.connect(percorso)) as con:
-        minuti = dict(con.execute("SELECT name, minutes FROM chores"))
-        assert minuti["Riordino generale"] == 7, "la stima dell'utente resta"
 
 def test_schema_applicato_a_una_casa_gia_esistente(tmp_path):
     """Una casa creata prima delle foto deve ricevere la tabella.

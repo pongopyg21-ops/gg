@@ -14,17 +14,13 @@ I file di questa cartella sono questi:
 | `dominio.ps1` | Usato da `dominio.bat`, non serve toccarlo |
 | `verifica-pubblico.bat` | Controlla se l'app è raggiungibile da fuori (vedi *Controllare in un colpo solo*) |
 | `verifica-pubblico.ps1` | Usato da `verifica-pubblico.bat`, non serve toccarlo |
-| `verifica-modello.bat` | Controlla se il modello di casa (Ollama) è pronto (vedi *Il modello in casa*) |
-| `modello.ps1` | Usato da `avvia.bat` e `verifica-modello.bat`, non serve toccarlo |
-| `voce.bat` | Imposta chiave e area della voce neurale Azure |
-| `ripara-voce.bat` | Corregge solo l'area della voce, senza toccare la chiave |
 
 Sono due passi, nell'ordine scritto. Servono all'incirca dieci minuti, più il tempo
 dei download, che sono due: **Python** (installazione, circa 30 MB) e **l'app**
 (un file ZIP, circa 2 MB). **Git non serve.**
 
 `dominio.bat` è la parte facoltativa: serve solo se vuoi usare l'app **da fuori
-casa** o **dettare a voce dal telefono**. Per usarla in casa basta `avvia.bat`.
+casa**. Per usarla in casa basta `avvia.bat`.
 
 ---
 
@@ -133,21 +129,12 @@ Per toglierlo, se un giorno non ti serve più:
 windows\installa.bat rimuovi
 ```
 
-**Sul computer usa `http://localhost:12000`.** Non è un dettaglio: il browser
-considera `localhost` un indirizzo sicuro, quindi sul computer funziona **anche la
-voce** (il microfono, per parlare all'app). Da un indirizzo di rete il browser
-blocca il microfono, perché non è una connessione sicura.
+**Sul computer usa `http://localhost:12000`.**
 
 ## Passo 6 — Dal telefono
 
 Sul telefono apri `http://192.168.1.50:12000` (l'indirizzo che mostra `avvia.bat`).
-Funziona tutto **tranne il microfono**: il browser pretende una connessione sicura
-per ascoltare, e un indirizzo di rete non lo è.
-
-Al momento il telefono serve quindi a **leggere e consultare** — piano pasti,
-ricette, lista della spesa, FAQ, pulizie — e a **far leggere all'app** ad alta
-voce. Per dettare i comandi a voce dal telefono serve ancora un passaggio, che
-posso preparare se ti serve.
+Funziona tutto: piano pasti, ricette, lista della spesa, FAQ, calendario, TV.
 
 ---
 
@@ -194,11 +181,8 @@ Windows ne era stata messa una.
 accettare connessioni: va concesso, altrimenti il telefono non passa. Il rimedio,
 se la richiesta è stata annullata, è nella sezione *Se qualcosa non va* qui sopra.
 
-Anche con l'indirizzo fisso **restano fuori due cose, ed è il browser a
-pretenderlo, non l'app**: dal telefono e da qualunque indirizzo di rete **il
-microfono non funziona** (serve una connessione sicura, e `localhost` è sicuro
-mentre un indirizzo di rete no), e **l'app non è raggiungibile da fuori casa**.
-Per avere tutte e due serve un dominio con HTTPS davanti al computer.
+Anche con l'indirizzo fisso **resta fuori una cosa**: l'app non è raggiungibile
+da fuori casa. Per averlo serve un dominio con HTTPS davanti al computer.
 
 ---
 
@@ -214,9 +198,8 @@ regola che un indirizzo gratuito non soddisfa**:
    genere) come indirizzo di reingresso. Non è una limitazione di questo progetto,
    è una regola di Google.
 
-Quindi: il passo qui sotto ti dà l'app **da fuori casa e col microfono dal
-telefono** — che è già la parte più utile. L'accesso con Google resta fuori portata
-finché non c'è un dominio tuo.
+Quindi: il passo qui sotto ti dà l'app **da fuori casa**. L'accesso con Google
+resta fuori portata finché non c'è un dominio tuo.
 
 ### Attivare l'indirizzo
 
@@ -230,7 +213,7 @@ finché non c'è un dominio tuo.
    Se dice che manca il permesso, l'approvazione si fa anche a mano dalla pagina
    **Access controls** del pannello Tailscale (`Add Funnel to policy`).
 4. Apri quell'indirizzo dal telefono, **anche in un'altra rete** (dati mobili):
-   funziona, ed è HTTPS, quindi **anche il microfono funziona**.
+   funziona, ed è HTTPS.
 
 L'indirizzo ha la forma `https://<nome-computer>.<nome-rete>.ts.net` e **non cambia
 più**, anche riavviando il computer: viene attivato in modo permanente, non solo per
@@ -258,8 +241,8 @@ richieste non trovano nessuno, e sembra che il tunnel non funzioni.
 - **La prima volta l'indirizzo può impiegare fino a dieci minuti** a rispondere
   ovunque: bisogna aspettare che il nome si propaghi. Se subito dice che non trova
   il sito, riprova poco dopo.
-- **Da fuori casa il microfono funziona, ma va fermato l'app con la coscienza
-  tranquilla**: la pagina è raggiungibile da chiunque conosca l'indirizzo. La
+- **Da fuori casa va lasciata l'app con la coscienza tranquilla**: la pagina è
+  raggiungibile da chiunque conosca l'indirizzo. La
   protezione è il nome dell'indirizzo, che è lungo e difficile da indovinare, più
   la password della casa. Per un'app di famiglia basta, ma non è una fortezza. Se
   un giorno vuoi qualcosa di più solido, si mette una pagina di accesso davanti.
@@ -311,252 +294,6 @@ una sola riga nel registro.
 
 Se la password vecchia la ricordi, si cambia invece dall'app, e li' la vecchia
 viene chiesta: e' il caso normale.
-
----
-
-## La voce neurale (facoltativa)
-
-Senza fare niente, l'app usa la voce del sistema, che è quella meccanica. Per
-avere la voce naturale Azure, la chiave si configura **prima di avviare l'app**:
-non si mette dalla pagina. Un campo chiave nell'interfaccia significherebbe che
-l'app può scrivere il segreto, e chi apre la pagina potrebbe cambiarlo.
-
-Il modo più semplice su Windows è `windows\voce.bat`: doppio clic, incolla la
-chiave, Invio, conferma l'area, e riapri l'app. Il programma scrive da solo il
-file `segreto.bat` nella forma giusta, quindi gli errori di virgolette, spazi o
-maiuscole — la causa più comune di "la chiave c'è ma la voce resta quella del
-sistema" — non sono possibili.
-
-La chiave la trovi su `portal.azure.com`, nella tua risorsa **Speech**, pagina
-**Chiavi ed endpoint**: sono la chiave 1 (o 2) e l'area.
-
-All'avvio leggerai `Voce neurale Azure attiva`, e nella pagina, sotto **Voce**,
-comparirà la scelta della voce neurale con l'anteprima.
-
-### «Servizio vocale non raggiungibile: getaddrinfo failed»
-
-Questo errore **non è un problema di rete**, ed è la diagnosi più frequente.
-L'indirizzo del servizio contiene l'area:
-
-```
-https://<area>.tts.speech.microsoft.com
-```
-
-Quindi un'area scritta male è un nome che **non esiste**: la richiesta non parte
-nemmeno, e l'errore parla di "getaddrinfo" (il meccanismo che traduce i nomi in
-indirizzi). Sembra internet che non funziona, invece è un refuso.
-
-Cosa controllare, in ordine:
-
-1. **`AZURE_SPEECH_REGION`** — deve essere l'area della risorsa, **tutta
-   minuscola** e senza spazi: `westeurope`, `italynorth`, `eastus`… Non `IT`,
-   non `Italia`, non `Europe`, non `italy north`.
-2. **La pagina della risorsa su Azure** (`portal.azure.com` → la tua risorsa
-   Speech → **Chiavi ed endpoint**): lì l'area si chiama **Località/Area** e si
-   copia da lì. Un refuso di due lettere è il caso tipico.
-3. **`segreto.bat`** — se l'area è giusta ma l'errore resta, guarda qui: spazi
-   prima o dietro il valore, o righe di esempio col `REM` tolto a metà.
-
-Da questa versione l'app **controlla l'area prima di chiamare** e, se non è una
-delle aree Azure valide, lo dice: «L'area «italynorht» non esiste fra quelle
-Azure», con la variabile da correggere. Il messaggio di rete non comparirà più
-per un refuso.
-
-**Anche l'avvio lo dice.** Prima stampava `Voce neurale Azure attiva` guardando
-solo che chiave e area fossero presenti: con l'area sbagliata la riga era una
-bugia, e mandava a cercare il guasto altrove. Ora, se l'area non esiste, leggi
-`Voce neurale NON attiva: l'area «...» non esiste fra quelle Azure`.
-
-**E `voce.bat` non accetta più un'area inventata.** Prima qualunque cosa scritta
-al prompt finiva in `segreto.bat`, anche una lettera sola: è così che è finita lì
-l'area `s` — la `S` della conferma (`Scrivi S per salvare`) scritta al posto
-sbagliato, perché il prompt dell'area viene **prima** di quello della conferma e
-la domanda non era abbastanza chiara. Ora un'area che non esiste viene rifiutata
-e richiesta.
-
-**Il modo più sicuro per correggere**: doppio clic su **`windows\ripara-voce.bat`**.
-Corregge **solo l'area** e lascia la chiave com'è (che è probabilmente giusta):
-ti chiede l'area, la controlla, e scrive la riga nel file che comanda. Se invece
-vuoi rifare tutto, `voce.bat` riscrive il file da zero chiedendo anche la chiave.
-
-`ripara-voce.bat` esiste proprio per il caso più comune: l'area sbagliata e la
-chiave giusta. Rifare tutto da capo per una lettera costringerebbe a rincollare
-la chiave, con il rischio di sbagliarla.
-
-Da terminale, la stessa cosa senza doppio clic:
-
-```
-python ripara_voce.py                  # chiede l'area se serve
-python ripara_voce.py --area italynorth
-```
-
-### Se l'errore resta dopo aver corretto il file
-
-Succede, e la causa è questa: **su Windows i file dei segreti sono due, e ne
-comanda uno solo.**
-
-`avvia.bat` chiama `windows\segreto.bat`, che **imposta l'ambiente** del
-programma (`set "AZURE_SPEECH_REGION=..."`). Da quel momento l'app usa quel
-valore e **non guarda più `segreto.txt`**. Quindi:
-
-- **`windows\segreto.bat`** — comanda quando c'è. È quello che scrive `voce.bat`.
-- **`segreto.txt`** (accanto ad `app.py`) — si usa **solo se** `segreto.bat` non
-  esiste.
-
-Se hai corretto `segreto.txt` ma `windows\segreto.bat` c'è ancora con l'area
-vecchia, l'errore resta e sembra che la correzione non serva a niente. **Correggi
-quello che il messaggio ti dice**, o — meglio — **cancella `windows\segreto.bat`
-e rilancia `voce.bat`**: così ne esiste uno solo e non c'è niente da indovinare.
-
-Per vedere da dove viene il valore, senza indovinare, c'è un comando
-(da terminale, nella cartella dell'app):
-
-```
-./avvia.sh diagnosi
-```
-
-Risponde così, senza stampare la chiave:
-
-```
-chiave : D58n… (84 caratteri)
-        da: /percorso/dell/app/segreto.txt
-area   : s
-        da: /percorso/dell/app/windows/segreto.bat
-area valida: NO — non e' un'area Azure
-```
-
-
-### Se preferisci farlo a mano
-
-1. Copia `windows\segreto.esempio.bat` e rinomina la copia in `windows\segreto.bat`.
-2. Apri quel file con il Blocco note e riempi le due righe in fondo con la chiave
-   e l'area della tua risorsa Azure (spiegato dentro il file).
-3. Salva e riavvia l'app.
-
-**La chiave va in `segreto.bat`, non in `avvia.bat`.** La ragione è semplice: il
-codice sta su GitHub, `avvia.bat` compreso, quindi una chiave lì dentro finirebbe
-online al primo invio. `segreto.bat` è escluso da git: la chiave resta sul tuo
-computer. Lo stesso vale per qualunque altra password che ti venga in mente di
-mettere nel codice. Nota: il file `segreto.esempio.bat` **non** è escluso, quindi la
-tua chiave va nel file rinominato (`segreto.bat`), mai nel modello.
-
-Il piano gratuito Azure include 500.000 caratteri al mese, senza scadenza: per un
-uso di casa non si esaurisce. Le voci disponibili sono quelle della tua area: le
-due "HD", per esempio, non esistono in tutte le aree, e l'app mostra solo quelle
-che funzionano davvero.
-
-### Se l'app gira sul server (non su Windows)
-
-Nella cartella dell'app si usa un file di testo, `segreto.txt`:
-
-1. Copia `segreto.esempio.txt` e rinomina la copia `segreto.txt`.
-2. Apri il file e scrivi la chiave e l'area al posto dei segnaposto:
-   `chiave: ...` e `area: italynorth`.
-3. Riavvia l'app.
-
-Non c'è sintassi da rispettare: niente `export`, niente virgolette. Il file può
-anche chiamarsi solo `segreto`, senza estensione, e le due righe si possono
-scrivere senza etichetta (una parola tutta minuscola è l'area, l'altra è la
-chiave). Restano validi anche `segreto.sh` e `segreto.bat` per chi li ha già.
-
-Non serve esportare niente a mano: l'app legge il file da sola. È lo stesso
-meccanismo di `segreto.bat`, e la ragione è la stessa — senza, ogni riavvio
-richiederebbe di ricordarsi la chiave, e un riavvio senza chiave fa tornare la
-voce meccanica senza che si capisca il perché.
-
-Per verificare che sia attiva:
-
-```
-curl -s localhost:12000/api/voce/config | grep -o '"cloud":[a-z]*'
-```
-
-Se dice `"cloud":false` la chiave non è arrivata; se dice `true` la voce naturale
-è pronta, e nella pagina compare la scelta della voce con l'anteprima.
-
-## Capire i comandi con un modello (facoltativo)
-
-Senza fare niente, i comandi a voce li capisce un piccolo insieme di regole. Bastano
-per le frasi previste («aggiungi il latte in dispensa»), non per tutte le altre:
-«dammi la lista della spesa» o «fammi vedere la dispensa» restano senza risposta.
-Con un modello linguistico si capiscono anche quelle.
-
-Non è obbligatorio: se non lo configuri, l'app funziona esattamente come prima.
-
-### Il modello in casa, con Ollama (gia' pronto)
-
-Ollama fa girare un modello **dentro il tuo computer**: e' gratuito, non serve una
-chiave, non serve internet, e quello che dici non esce di casa. **L'app e' gia'
-impostata per usarlo, e la comprensione col modello e' sempre attiva**: non c'e'
-niente da configurare ne' da accendere, bastano due cose.
-
-1. Scarica Ollama da <https://ollama.com/download/windows> e installalo. Si avvia
-   da solo e resta nella tray.
-2. Apri il terminale (scrivi `cmd` nella barra di ricerca di Windows) e scarica il
-   modello che l'app si aspetta:
-
-   ```
-   ollama pull qwen2.5:7b-instruct
-   ```
-
-   Serve circa 5 GB di spazio e un computer con 16 GB di memoria. Con 8 GB di
-   memoria usa `qwen2.5:3b-instruct`: e' piu' leggero e meno preciso, e allora
-   va detto anche all'app (vedi come cambiare modello in fondo).
-
-Fatto. Non c'e' nessun interruttore da accendere: appena il modello risponde,
-l'app lo usa da solo. Il parser a regole resta come rete di sicurezza, quindi se
-il modello non risponde (Ollama spento, modello assente) l'app continua a capire
-le frasi previste come prima.
-
-Il primo comando e' lento (il modello si sta caricando in memoria, anche mezzo
-minuto); dal secondo in poi risponde in pochi secondi.
-
-Dimenticato come si chiama il modello scaricato? `ollama list` lo elenca.
-
-All'avvio `avvia.bat` dice da solo a che punto sei: se Ollama risponde e se il
-modello c'e'. Per il controllo completo apri
-`windows\verifica-modello.bat`: guarda le stesse cose e, se manca qualcosa, dice
-cosa fare. Serve proprio perche' le due cause (Ollama spento, modello non
-scaricato) danno lo stesso sintomo — «il modello non capisce» — e senza il
-controllo si confondono fra loro.
-
-### Se vuoi cambiare modello o usare un servizio in rete
-
-Per cambiare modello basta una riga. Copia `windows\segreto.esempio.bat`, rinomina
-la copia `windows\segreto.bat`, e in fondo togli il `REM` dalla riga che ti serve:
-
-```bat
-set "LLM_MODEL=qwen2.5:3b-instruct"
-```
-
-La stessa via vale per un servizio in rete compatibile OpenAI, con in piu' la
-chiave e l'indirizzo del servizio:
-
-```bat
-set "LLM_BASE_URL=l'indirizzo-del-servizio"
-set "LLM_MODEL=il-modello-scelto"
-set "LLM_API_KEY=la-tua-chiave"
-```
-
-Attenzione: cosi' facendo le frasi che detti escono di casa. Con Ollama no. E la
-chiave non va mai in `avvia.bat`: sta nel `segreto.bat`, che e' escluso da git.
-
-### Se il modello «non capisce niente»
-
-Quasi sempre è una delle due cose, in quest'ordine:
-
-1. **Ollama non è in esecuzione.** Deve esserci la sua icona nella tray. Riapri
-   Ollama e riprova; non c'è niente da reinstallare.
-2. **Il modello non è quello che l'app si aspetta.** L'app usa
-   `qwen2.5:7b-instruct`: controlla con `ollama list`. Se ne hai un altro, o lo
-   scarichi, o lo dici all'app (vedi sopra «cambiare modello»).
-
-Non c'è nessun interruttore da controllare: la comprensione col modello è sempre
-attiva. Se nessuna delle due cause vale e il modello sbaglia lo stesso, è il
-modello (uno piccolo in casa è meno preciso): l'app usa comunque le regole.
-
-Se dopo questo resta lento o sbaglia spesso, è il modello: un modello piccolo in
-casa è meno preciso di uno grande in internet. Non c'è niente di rotto — e quando
-sbaglia, l'app usa comunque le regole di prima.
 
 ---
 
@@ -620,16 +357,6 @@ propagarsi. Riprova poco dopo.
 Il database è finito nella cartella sbagliata. Guarda dove hai messo il file
 `.db`: se nella vecchia casa c'era una cartella `case\`, il file va lì. Riapri
 `LEGGIMI.txt` dentro lo `.zip`: indica il percorso esatto.
-
-**La voce non funziona sul telefono.**
-È previsto, ed è il browser: sul telefono serve una connessione sicura. Sul
-computer, con `localhost`, funziona.
-
-**Ho acceso la comprensione col modello, ma non capisce lo stesso.**
-Vai alla sezione **Capire i comandi con un modello**: quasi sempre è Ollama spento
-o il modello diverso da `qwen2.5:7b-instruct`. Non c'è nessun interruttore da
-riaccendere, la comprensione col modello è sempre attiva. Non è un guasto
-dell'app.
 
 **Voglio salvare i dati su un disco esterno.**
 In `avvia.bat` c'è una riga `REM set "MAGGIORDOMO_DATA=..."`: togli `REM`, metti

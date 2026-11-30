@@ -37,7 +37,6 @@ import cassaforte  # noqa: E402
 
 import cinema  # noqa: E402
 
-import comprensione  # noqa: E402
 
 import copie  # noqa: E402
 
@@ -45,13 +44,10 @@ import dispensa  # noqa: E402
 
 import houses  # noqa: E402
 
-import igiene  # noqa: E402
 
 import units  # noqa: E402
 
-import voice  # noqa: E402
 
-import voce_cloud  # noqa: E402
 
 import ricette_online  # noqa: E402
 
@@ -68,42 +64,25 @@ __all__ = [
     "PASSWORD_TEST",
     "PNG_1PX",
     "REGISTRO",
-    "_Ascolto",
-    "_ModelloFinto",
-    "_RispostaLlm",
     "_apri_tmdb",
     "_apri_tmdb_a_pagine",
-    "_ascolta_senza_campioni_js",
-    "_cenno_js",
-    "_con_chiave",
-    "_con_segreto",
-    "_con_segreto_llm",
     "_costanti_snake",
-    "_decisione_js",
-    "_deve_accendere_js",
     "_esegui_node",
     "_estrai_funzione_js",
     "_feed",
     "_film",
-    "_fine_registrazione_js",
-    "_finestra_js",
     "_finta_met",
-    "_modo_parla_js",
     "_niente_rete",
     "_nomi_chiamati_senza_definizione",
-    "_parlaCloud_e_misura",
-    "_parla_e_misura",
     "_quiz_finto",
     "_quiz_in_cache",
     "_ricetta_con_ingredienti",
     "_snake_js",
     "_snake_puro",
-    "_sorvegliante_js",
     "_spesa_su_giorni",
     "_suggerimento_finto",
     "_traduzione_che_rispetta_le_righe",
     "_url_playlist",
-    "_verdetto_microfono_js",
     "_voce",
     "allergens",
     "app_module",
@@ -112,7 +91,6 @@ __all__ = [
     "cassaforte",
     "cinema",
     "closing",
-    "comprensione",
     "copie",
     "crea_ricetta",
     "data_url",
@@ -122,7 +100,6 @@ __all__ = [
     "finta_rete",
     "finta_tv",
     "houses",
-    "igiene",
     "json",
     "nomi_ingredienti",
     "os",
@@ -141,10 +118,8 @@ __all__ = [
     "units",
     "urllib",
     "version_foto",
-    "voce_cloud",
     "voce_con_foto",
     "voce_spesa",
-    "voice",
 ]
 
 BASE_APP = os.path.dirname(os.path.abspath(__file__))
@@ -213,50 +188,8 @@ MET_OPERA = {
 }
 
 
-class _Ascolto:
-    """Risposta finta di Azure all'audio breve, per non toccare la rete."""
 
-    def __init__(self, corpo: bytes):
-        self._corpo = corpo
 
-    def read(self):
-        return self._corpo
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-class _RispostaLlm:
-    """Risposta finta di un servizio compatibile con OpenAI."""
-
-    def __init__(self, contenuto: str):
-        self._corpo = json.dumps(
-            {"choices": [{"message": {"content": contenuto}}]}).encode()
-
-    def read(self): return self._corpo
-    def __enter__(self): return self
-    def __exit__(self, *a): return False
-
-class _ModelloFinto:
-    """Un modello che **risponde**: sia alla verifica di raggiungibilita'
-    (`/api/tags` o `/models`), sia alla chat (`/chat/completions`).
-
-    Serve perche' le due cose ora sono distinte: la chiave dice che la
-    configurazione c'e', ma l'interruttore si accende solo se il modello
-    risponde. Questa classe finge entrambe, cosi' i test provano il percorso
-    vero invece di dipendere dalla rete."""
-
-    def __init__(self, contenuto: str = '{"intent": "unknown"}'):
-        self.contenuto = contenuto
-        self.url = []
-
-    def __call__(self, richiesta, timeout=None):
-        self.url.append(richiesta.full_url)
-        if richiesta.full_url.endswith(("/api/tags", "/models")):
-            return _RispostaLlm('{"models": []}')
-        return _RispostaLlm(self.contenuto)
 
 
 def registra_casa(nome="Casa Test", password=PASSWORD_TEST, db_path=None):
@@ -337,142 +270,14 @@ def esiste_tabella(percorso, nome):
         return con.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (nome,)).fetchone() is not None
 
-def _con_segreto(tmp_path, monkeypatch, testo, nome_file="segreto.txt"):
-    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
-    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
-    (tmp_path / nome_file).write_text(testo)
 
-def _decisione_js(client, casi):
-    """Esegue la decisione dell'ascolto continuo sul codice vero.
 
-    `decisioneContinuo` e' pura apposta: si prova senza microfono, senza DOM e
-    senza attese. E' la regola che decide se un comando parte, e va provata come
-    si comporterebbe davvero.
-    """
-    js = client.get("/static/app.js").get_data(as_text=True)
-    inizio = js.index("const VERBI_COMANDO")
-    fine = js.index("\n}\n", js.index("function decisioneContinuo")) + 3
-    blocco = js[inizio:fine]
-    prova = blocco + "\nconsole.log(JSON.stringify(" + casi + "));"
-    import subprocess
-    esito = subprocess.run(["node", "-e", prova], capture_output=True, text=True)
-    assert esito.returncode == 0, esito.stderr
-    return json.loads(esito.stdout)
 
-def _finestra_js(client, script):
-    """Esegue le funzioni della finestra dopo "Sì." con un orologio finto.
 
-    Il tempo e' l'unico modo di provare una regola a scadenza senza aspettare:
-    `Date.now` si sostituisce con un valore che il test fa avanzare a mano."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    inizio = js.index("const ATTESA_COMANDO_MS")
-    fine = js.index("\n}\n", js.index("function inAttesaComando")) + 3
-    blocco = js[inizio:fine]
-    prova = """
-let adesso = 1000000;   // non zero: l'orologio vero non parte mai da zero, e
-                        // `apertaIl` a zero sarebbe indistinguibile da "mai aperta"
-const Date = { now: () => adesso };
-let ascoltoContinuo = { inAttesa: 0, apertaIl: 0 };
-function avanza(ms) { adesso += ms; }
-""" + blocco + "\n" + script
-    import subprocess
-    esito = subprocess.run(["node", "-e", prova], capture_output=True, text=True)
-    assert esito.returncode == 0, esito.stderr
-    return json.loads(esito.stdout)
 
-def _sorvegliante_js(client, casi):
-    js = client.get("/static/app.js").get_data(as_text=True)
-    blocco = _estrai_funzione_js(js, "cicloDaRiavviare")
-    costanti = "const BATTITO_MASSIMO_MS = 25000;\n"
-    return _esegui_node(costanti + blocco
-                        + "\nconsole.log(JSON.stringify(" + casi + "));")
 
-def _ascolta_senza_campioni_js(client):
-    """Esegue il registratore vero con un microfono finto muto e misura se e
-    quando arriva l'esito. Le costanti sono piccole per non far durare il test
-    quanto una frase vera."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    pezzi = [_estrai_funzione_js(js, n) for n in ("ampiezza", "fineRegistrazione",
-                                                  "ascoltaSulServer")]
-    preludio = """
-const ASCOLTO_BLOCCO = 4096;
-const ASCOLTO_CAMPIONI = 16000;
-const ASCOLTO_FINE_MS = 1600;
-const ASCOLTO_ATTESA_MS = 200;
-const ASCOLTO_MAX_MS = 400;
-const ASCOLTO_SILENZIO = 0.012;
-let campioniChiamati = false;
-let gestoreCampioni = null;
-class AudioContextFinto {
-  constructor() { this.state = 'running'; this.sampleRate = 16000; }
-  createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
-  createScriptProcessor() {
-    return { connect() {}, disconnect() {},
-             // il gestore viene **assegnato** dal codice vero, ma in questa
-             // simulazione non viene mai invocato: e' il caso iPhone
-             set onaudioprocess(f) { gestoreCampioni = f; } };
-  }
-  close() {}
-  resume() { return Promise.resolve(); }
-}
-global.window = { AudioContext: AudioContextFinto };
-// `navigator` in Node e' un oggetto nativo non assegnabile: va ridefinito
-Object.defineProperty(globalThis, "navigator", {
-  value: { mediaDevices: {
-    getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }),
-  } },
-  configurable: true,
-});
-function ampiezza() { return 0; }
-function inviaAscolto() { return Promise.resolve({ testo: '' }); }
-function $() { return { classList: { add() {}, remove() {} }, focus() {} }; }
-function voceStato() {}
-function aggiornaParla() {}
-function mostraLivello() {}
-let voce = { registratore: null, attivo: false, pushAttivo: false, livello: null };
-"""
-    prova = (preludio + "\n".join(pezzi) + """
-const t0 = Date.now();
-ascoltaSulServer((d) => {
-  console.log(JSON.stringify({ esitoRicevuto: true, gestoreAssegnato: !!gestoreCampioni,
-                               campioniChiamati, muto: !!(d && d.muto),
-                               ms: Date.now() - t0 }));
-  process.exit(0);
-});
-setTimeout(() => {
-  console.log(JSON.stringify({ esitoRicevuto: false, gestoreAssegnato: !!gestoreCampioni,
-                               campioniChiamati, muto: null,
-                               ms: Date.now() - t0 }));
-  process.exit(0);
-}, 3000);""")
-    return _esegui_node(prova)
 
-def _fine_registrazione_js(client, casi):
-    js = client.get("/static/app.js").get_data(as_text=True)
-    blocco = _estrai_funzione_js(js, "fineRegistrazione")
-    costanti = ("const ASCOLTO_FINE_MS = 1600;\n"
-                "const ASCOLTO_ATTESA_MS = 6000;\n"
-                "const ASCOLTO_MAX_MS = 15000;\n")
-    return _esegui_node(costanti + blocco
-                        + "\nconsole.log(JSON.stringify(" + casi + "));")
 
-def _verdetto_microfono_js(client, casi):
-    js = client.get("/static/app.js").get_data(as_text=True)
-    blocco = _estrai_funzione_js(js, "verdettoMicrofono")
-    return _esegui_node(blocco + "\nconsole.log(JSON.stringify(" + casi + "));")
-
-def _modo_parla_js(client, casi):
-    js = client.get("/static/app.js").get_data(as_text=True)
-    blocchi = "\n".join(_estrai_funzione_js(js, n) for n in ("modoParla", "guardaSeRilascia"))
-    return _esegui_node(blocchi + "\nconsole.log(JSON.stringify(" + casi + "));")
-
-def _con_chiave(monkeypatch):
-    monkeypatch.setenv("AZURE_SPEECH_KEY", "finta")
-    monkeypatch.setenv("AZURE_SPEECH_REGION", "italynorth")
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", True)
 
 def pagina_ricetta(nome="Spaghetti alla Carbonara", porzioni="4",
                    ingredienti=("Spaghetti 320 g", "Guanciale 150 g", "Tuorli 6"),
@@ -501,35 +306,7 @@ def finta_rete(monkeypatch, risposte, permesso=True):
     monkeypatch.setattr(ricette_online, "_apri", apri)
     monkeypatch.setattr(ricette_online, "_permesso", lambda url: permesso)
 
-def _deve_accendere_js(client, casi):
-    """Esegue `deveAccendereDaSolo` sul codice vero.
 
-    E' pura apposta: decide se il microfono si apre da solo, e una regola cosi'
-    non va provata con permessi finti e un microfono vero attorno.
-    """
-    js = client.get("/static/app.js").get_data(as_text=True)
-    inizio = js.index("function deveAccendereDaSolo")
-    fine = js.index("\n}\n", inizio) + 3
-    blocco = js[inizio:fine]
-    prova = blocco + "\nconsole.log(JSON.stringify(" + casi + "));"
-    import subprocess
-    esito = subprocess.run(["node", "-e", prova], capture_output=True, text=True)
-    assert esito.returncode == 0, esito.stderr
-    return json.loads(esito.stdout)
-
-def _cenno_js(client, casi):
-    """Esegue `cennoDiRicevuto` sul codice vero. Anche questa e' una regola pura:
-    decide se l'assistente parla quando ha capito, e va provata come regola, non
-    con un microfono e una voce attorno."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    inizio = js.index("function cennoDiRicevuto")
-    fine = js.index("\n}\n", inizio) + 3
-    blocco = js[inizio:fine]
-    prova = blocco + "\nconsole.log(JSON.stringify(" + casi + "));"
-    import subprocess
-    esito = subprocess.run(["node", "-e", prova], capture_output=True, text=True)
-    assert esito.returncode == 0, esito.stderr
-    return json.loads(esito.stdout)
 
 def _estrai_funzione_js(js, nome):
     """Ritaglia una `function NOME(...) { ... }` con parentesi bilanciate.
@@ -571,70 +348,8 @@ def _esegui_node(prova):
     assert esito.returncode == 0, esito.stderr
     return json.loads(esito.stdout)
 
-def _parlaCloud_e_misura(client):
-    """Esegue `parlaCloud` **vera** con un `Audio` finto ma fedele: `play()`
-    risolve all'inizio, l'evento 'ended' arriva dopo. Restituisce l'ordine degli
-    eventi, per vedere quando la promessa si chiude."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    # `parlaCloud` prende l'audio da `audioCloud` (separata per poter preparare le
-    # frasi fisse in anticipo): si estraggono entrambe, cosi' il test esegue il
-    # percorso vero e non uno stub che potrebbe divergere
-    codice = (_estrai_funzione_js(js, "audioCloud")
-              + _estrai_funzione_js(js, "parlaCloud"))
-    preludio = """
-const log = [];
-const CLOUD_CACHE_MAX = 40;
-function voceStato() {}
-let voceCloud = { disponibile: true, maxCaratteri: 600,
-                  sentite: new Map([['it-IT-IsabellaNeural|Ciao.', {}]]) };
-function voceCloudScelta() { return 'it-IT-IsabellaNeural'; }
-global.URL = { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} };
-class Audio {
-  play() { log.push('play'); return Promise.resolve(); }
-  addEventListener(ev, fn) {
-    if (ev === 'ended') setTimeout(() => { log.push('ended'); fn(); }, 40);
-  }
-}
-"""
-    prova = (preludio + codice
-             + "\nparlaCloud('Ciao.').then(() => log.push('risolta'));"
-             + "\nsetTimeout(() => console.log(JSON.stringify(log)), 300);")
-    return _esegui_node(prova)
 
-def _parla_e_misura(client, testo):
-    """Esegue `parla` **vera** con una `parlaCloud` finta che suona una frase per
-    volta, per verificare che le frasi vadano in fila e che il segnale di
-    silenzio arrivi solo dopo l'ultima."""
-    js = client.get("/static/app.js").get_data(as_text=True)
-    pezzi = [_estrai_funzione_js(js, n)
-             for n in ("spezzaInFrasi", "avvisaFineParlato", "parla")]
-    preludio = """
-const log = [];
-function voceStato() {}
-function $() { return { checked: true }; }
-function cloudAttivo() { return true; }
-function parlaTesto() {}
-let voce = { aFineParlato: () => log.push('FINE-PARLATO') };
-function parlaCloud(frase) {
-  return new Promise((risolvi) => {
-    log.push('suona:' + frase);
-    setTimeout(() => { log.push('fine:suona:' + frase); risolvi(true); }, 40);
-  });
-}
-"""
-    prova = (preludio + "\n".join(pezzi)
-             + "\nparla(" + json.dumps(testo) + ");"
-             + "\nsetTimeout(() => console.log(JSON.stringify(log)), 800);")
-    return _esegui_node(prova)
 
-def _con_segreto_llm(tmp_path, monkeypatch, testo, nome_file="segreto.txt"):
-    """Prepara un `segreto.txt` con la chiave del modello, senza toccare quello vero."""
-    monkeypatch.delenv("LLM_API_KEY", raising=False)
-    monkeypatch.delenv("LLM_MODEL", raising=False)
-    monkeypatch.delenv("LLM_BASE_URL", raising=False)
-    monkeypatch.setenv("MAGGIORDOMO_DATA", str(tmp_path))
-    monkeypatch.setattr(comprensione, "_letto", {"fatto": False})
-    (tmp_path / nome_file).write_text(testo)
 
 def _nomi_chiamati_senza_definizione(js):
     """Ritorna i nomi chiamati come `nome(...)` che non risultano definiti da

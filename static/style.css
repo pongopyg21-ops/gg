@@ -28,18 +28,10 @@
   --sand: #b0761c;
   /* La stessa sabbia ma per il **testo**: #b0761c su fondo chiaro si ferma a
      3,4:1, che basta a una stella o a un bordo (3:1) ma non a una parola. Le
-     scadenze e l'etichetta dell'ambiente "soggiorno" sono testo, quindi hanno
-     la loro variabile, piu' scura: 5,2:1. Tenerle separate evita che un
-     domani si schiarisca l'una credendo di migliorare l'altra. */
+     scadenze della dispensa sono testo, quindi hanno la loro variabile, piu'
+     scura: 5,2:1. Tenerle separate evita che un domani si schiarisca l'una
+     credendo di migliorare l'altra. */
   --sand-testo: #8a5a12;
-
-  /* I fondi tenui delle zone della casa in Igiene (cucina, bagno, camere,
-     soggiorno). Il testo di ogni zona e' una variabile accanto: cosi' il tema
-     scuro schiarisce le due insieme e non resta testo scuro su fondo scuro. */
-  --zona-cucina: #e2f1f8;      --zona-cucina-testo: #05506b;
-  --zona-bagno: #e6f0fb;       --zona-bagno-testo: #2a5b8f;
-  --zona-camere: #e0f2ef;      --zona-camere-testo: #17796b;
-  --zona-soggiorno: #f6efe3;   --zona-soggiorno-testo: #8a5a12;
 
   /* Colori delle categorie del calendario. Sono accenti per i puntini e le
      barre, non per il testo: bastano 3:1 col fondo, come le stelle. Scelti per
@@ -120,14 +112,6 @@ html[data-tema="scuro"] {
   /* La sabbia-testo resta accesa anche di notte: sul fondo notte #e0a94a da'
      7:1, mentre la sabbia "da stella" serve solo a puntini e bordi. */
   --sand-testo: #e0a94a;
-
-  /* Le zone della casa di notte: fondo scuro, testo chiaro. Il fondo *non*
-     riprende il tenue del giorno, che resterebbe chiaro sotto un testo chiaro
-     (era il difetto dell'etichetta "soggiorno": 1,85:1). */
-  --zona-cucina: #16303d;      --zona-cucina-testo: #8fd0f0;
-  --zona-bagno: #16303d;       --zona-bagno-testo: #7fb8d2;
-  --zona-camere: #14332b;      --zona-camere-testo: #4cc0ac;
-  --zona-soggiorno: #3a2f1c;   --zona-soggiorno-testo: #e0a94a;
 
   /* le stesse cinque categorie, schiarite per il fondo notte */
   --cat-lavoro: #4fb3e8;
@@ -399,32 +383,7 @@ body {
   .esci { margin-top: -46px; }
 }
 
-/* Il microfono in home: il pulsante flottante e' nascosto qui, perche' non c'e'
-   ancora una sezione da cui parlare. Questo lo sostituisce, con la stessa
-   promessa ma senza l'angolo dello schermo.
-   E' l'unica cosa centrata della home: il resto e' testo da leggere e sta a
-   sinistra, ma l'invito a parlare e' un bottone solo e va al centro. */
-.home-voice { display: flex; flex-direction: column; align-items: center; margin: 0 0 28px; }
-.home-voice-hint {
-  margin: 10px 0 0; max-width: 46ch; text-align: center;
-  font-size: 13.5px; line-height: 1.5; color: var(--muted);
-}
-.home-mic {
-  display: inline-flex; align-items: center; gap: 10px;
-  min-height: 46px; padding: 12px 22px; border-radius: 999px;
-  border: 1px solid var(--accent); background: var(--accent); color: var(--testo-su-accento);
-  font-size: 15px; font-weight: 600; letter-spacing: .01em;
-  box-shadow: 0 10px 26px -14px rgba(14, 42, 56, .6);
-  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
-}
-.home-mic:hover {
-  background: var(--accent-deep); border-color: var(--accent-deep);
-  transform: translateY(-2px);
-}
-.home-mic:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 3px; }
-.home-mic .mic-icon { font-size: 20px; line-height: 1; pointer-events: none; }
-
-/* Le schede delle categorie stanno subito sotto l'invito a parlare: si arriva
+/* Le schede delle categorie stanno subito sotto il titolo: si arriva
    in home per scegliere dove andare. Il margine inferiore le stacca dal
    riepilogo «Oggi» che segue (e dal calendario, quando «Oggi» e' nascosto). */
 .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; }
@@ -551,7 +510,6 @@ body {
    che esce, non la ruota. Il commento accanto dà il colore della palette che
    ogni scheda ricalca. */
 .home-card[data-section="cucina"] .home-emoji  { --tinta: 145deg; --emoji-sat: 4.0; } /* acqua ~ #0b6e8f */
-.home-card[data-section="igiene"] .home-emoji  { --tinta: 125deg; --emoji-sat: 3.2; } /* verde ~ #17796b */
 .home-card[data-section="progetti"] .home-emoji { --tinta: 355deg; --emoji-sat: 3.6; } /* sabbia ~ #b0761c */
 .home-card[data-section="faq"] .home-emoji     { --tinta: 310deg; --emoji-sat: 2.8; } /* argilla ~ #c96a4a */
 .home-card[data-section="tv"] .home-emoji      { --tinta: 165deg; --emoji-sat: 1.4; } /* ardesia ~ #5a6b78 */
@@ -1028,103 +986,11 @@ tr:last-child td { border-bottom: none; }
 }
 .errore-app button.icon { border: none; font-size: 15px; padding: 6px 8px; }
 
-/* ---------- comandi vocali ----------
-   Il pulsante è un cerchio in **basso al centro**, affiancato al pulsante Home
-   (🏠, subito a sinistra: vedi `.home-fab`). Prima stavano agli angoli opposti e
-   sembravano due cose scollegate; ora formano un gruppetto centrato sopra le
-   liste, senza coprirne il testo. Durante l'ascolto pulsa, così si vede che è
-   attivo.
-   Il centro della **coppia** cade a metà schermo quando la distanza dal bordo
-   destro (questa `right`) è uguale a quella dal bordo sinistro (`left` di
-   `.home-fab`): i due raggi si annullano e il punto medio dei due centri è
-   esattamente il centro. `calc(50% - 66px)` tiene la coppia in mezzo a
-   **qualsiasi larghezza** con lo stesso distacco fra i due pulsanti (16px): un
-   offset fisso in pixel la centrerebbe ma la lascerebbe larga come lo schermo.
-   Va tenuta la **simmetria**: cambiando un lato va cambiato anche l'altro. */
-.mic {
-  position: fixed; right: calc(50% - 66px); bottom: 20px; z-index: 40;
-  width: 58px; height: 58px; border-radius: 50%; padding: 0;
-  border: 1px solid var(--line-strong); background: var(--surface);
-  color: var(--accent); font-size: 24px; line-height: 1;
-  box-shadow: 0 10px 26px -12px rgba(14, 42, 56, .4);
-  display: flex; align-items: center; justify-content: center;
-  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
-}
-.mic:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(14, 42, 56, .5); }
-.mic.on { background: var(--accent); color: var(--testo-su-accento); border-color: var(--accent); animation: mic-pulse 1.4s ease-in-out infinite; }
-.mic-icon { pointer-events: none; }
-/* Ascolto continuo acceso: il pulsante resta sempre in evidenza, anche a
-   pannello chiuso. E' l'unico segno che il microfono sta ancora ascoltando, e
-   senza si rischia di lasciarlo aperto senza accorgersene. */
-.mic.sempre { border-color: var(--green); color: var(--green); }
-.mic.sempre::after {
-  content: ''; position: absolute; right: 6px; bottom: 6px;
-  width: 10px; height: 10px; border-radius: 50%; background: var(--green);
-  animation: mic-pulse 1.4s ease-in-out infinite;
-}
-
-/* Scelta del tema: due pulsanti con un pallino che mostra il colore che si
-   ottiene. Accanto al pulsante, i due pallini si disegnano con i colori dei due
-   temi, cosi' si vede cosa si sceglie senza leggere. */
-.tema-scelta {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 16px; border-radius: 999px;
-  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-  font-size: 14px; font-weight: 600; cursor: pointer;
-}
-.tema-scelta.active { border-color: var(--accent); color: var(--accent); }
-.tema-pallino {
-  width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-strong);
-  display: inline-block;
-}
-.tema-pallino-chiaro { background: linear-gradient(135deg, #f2f8fa 50%, #0b161c 50%); }
-.tema-pallino-scuro { background: linear-gradient(135deg, #0b161c 50%, #f2f8fa 50%); }
-
-/* Registro dell'assistente: una lista di passi con l'ora e i millisecondi. Sta
-   dentro il pannello (li' si guarda quando qualcosa non va), ed e' richiudibile
-   per non rubare spazio. */
-.voice-registro { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-.voice-registro summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
-.voice-registro ul {
-  list-style: none; margin: 8px 0 0; padding: 0; max-height: 180px; overflow-y: auto;
-  font-size: 12px; line-height: 1.5;
-}
-.voice-registro li { padding: 2px 0; border-bottom: 1px solid var(--line); }
-.voice-registro li .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.voice-registro li.err { color: var(--errore-testo); }
-.voice-registro li.ok { color: var(--green); }
-.voice-registro button {
-  margin-top: 8px; font-size: 12px; padding: 4px 10px;
-  background: none; border: 1px solid var(--line-strong); border-radius: 999px;
-  color: var(--muted); cursor: pointer;
-}
-
-/* Cosa ha sentito l'assistente, fuori dal pannello: una riga sopra il pulsante
-   del microfono, l'unico posto visibile con l'ascolto continuo a pannello chiuso. */
-.voice-fuori {
-  position: fixed; right: 20px; bottom: 88px; z-index: 41;
-  max-width: min(78vw, 380px);
-  padding: 8px 12px; border-radius: 12px;
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--line); box-shadow: 0 10px 26px -14px rgba(14, 42, 56, .45);
-  font-size: 14px; line-height: 1.3;
-}
-.voice-fuori.ok { border-color: var(--green); color: var(--green); }
-.voice-fuori.err { border-color: var(--accent-deep); color: var(--accent-deep); font-weight: 600; }
-
-/* Ascolto continuo: il blocco sta dentro il pannello vocale. */
-.voice-sempre {
-  display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
-  margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line);
-}
-.voice-sempre .hint { margin: 0; }
-.voice-sempre .voice-avviso { margin: 0; }
-
-/* Ritorno alle sezioni: stesso stile del microfono, affiancato a sinistra del
-   gruppo centrato. La distanza dal bordo (`left`) deve restare uguale al `right`
-   del microfono, altrimenti la coppia scivola di lato (vedi `.mic`). */
+/* Ritorno alle sezioni: e' l'unico pulsante flottante, quindi sta al centro.
+   `left` a meta' schermo meno meta' larghezza: il centro del cerchio cade in
+   mezzo a qualsiasi larghezza. */
 .home-fab {
-  position: fixed; left: calc(50% - 66px); bottom: 20px; z-index: 40;
+  position: fixed; left: calc(50% - 29px); bottom: 20px; z-index: 40;
   width: 58px; height: 58px; border-radius: 50%; padding: 0;
   border: 1px solid var(--line-strong); background: var(--surface);
   color: var(--accent); font-size: 24px; line-height: 1;
@@ -1134,136 +1000,12 @@ tr:last-child td { border-bottom: none; }
 }
 .home-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(14, 42, 56, .5); }
 .home-fab-icon { pointer-events: none; }
-@keyframes mic-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(11, 110, 143, .45); }
-  50% { box-shadow: 0 0 0 12px rgba(11, 110, 143, 0); }
-}
-
-.voice {
-  position: fixed; inset: 0; background: rgba(14, 42, 56, .42);
-  backdrop-filter: blur(2px); display: flex; align-items: flex-end; justify-content: center;
-  padding: 20px; z-index: 70;
-}
-.voice-box {
-  background: var(--surface); border-radius: 16px; width: min(560px, 100%);
-  padding: 20px; box-shadow: 0 30px 70px -28px rgba(14, 42, 56, .5);
-  /* su schermi bassi (telefono piccolo, tastiera aperta) il pannello scorre
-     dentro di sé invece di spingere il pulsante di chiusura fuori dallo schermo */
-  max-height: 100%; overflow-y: auto;
-}
-.voice-head {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
-}
-.voice-head strong {
-  font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.02em;
-}
-.voice-head strong[data-tipo="ok"] { color: var(--green); }
-.voice-head strong[data-tipo="err"] { color: var(--accent-deep); }
-.voice-heard {
-  margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: var(--muted);
-  min-height: 44px; padding: 11px 13px; border-radius: 10px;
-  background: var(--paper); border: 1px solid var(--line);
-}
-.voice-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.voice-ex {
-  padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--muted); font-size: 12px;
-}
-.voice-ex:hover { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
-
-/* Push-to-talk: il pulsante grande e la barra del livello. Su un telefono si
-   tiene premuto e si parla; la barra dice che il microfono manda audio davvero,
-   invece di lasciarlo intuire. */
-.voice-parla { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.voice-parla .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
-#voice-parla {
-  font: inherit; font-size: 15px; font-weight: 700; min-height: 48px;
-  touch-action: none;   /* il dito che tiene premuto non deve scorrere la pagina */
-}
-#voice-parla:active { transform: scale(.99); }
-.voice-livello {
-  height: 8px; border-radius: 999px; background: var(--paper);
-  border: 1px solid var(--line); overflow: hidden;
-}
-.voice-livello[hidden] { display: none; }
-#voice-livello-barra {
-  height: 100%; width: 3%; border-radius: 999px; background: var(--accent);
-  transition: width .08s linear;
-}
-
-/* Esito della prova del microfono: una riga per controllo, con il segno. */
-.voice-prova-esito {
-  list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; line-height: 1.55;
-  max-height: 180px; overflow-y: auto;
-}
-.voice-prova-esito[hidden] { display: none; }
-.voice-prova-esito li { padding: 3px 0 3px 20px; position: relative; color: var(--muted); }
-.voice-prova-esito li::before { position: absolute; left: 0; }
-.voice-prova-esito li.ok { color: var(--green); }
-.voice-prova-esito li.ok::before { content: '✓'; }
-.voice-prova-esito li.err { color: var(--accent-deep); font-weight: 600; }
-.voice-prova-esito li.err::before { content: '✕'; }
-.voice-prova-esito li.esito::before { content: '→'; }
-
-.voice-result {
-  margin: 0 0 14px; padding: 10px 13px; border-radius: 8px; font-size: 13.5px;
-}
-.voice-result.ok { background: var(--green-soft); color: var(--green); }
-.voice-result.err { background: var(--accent-soft); color: var(--accent-deep); }
-.voice-foot {
-  display: flex; align-items: center; gap: 8px; margin-top: 14px;
-  padding-top: 14px; border-top: 1px solid var(--line);
-}
-.voice-foot + .voice-foot { margin-top: 4px; padding-top: 4px; border-top: none; }
-/* il selettore del timbro: sobrio, ma toccabile e con il testo ben leggibile */
-#voice-pick {
-  font: inherit; font-size: 13.5px; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--line-strong);
-  border-radius: 8px; padding: 6px 9px; min-height: 34px;
-}
-#voice-pick:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-/* l'elenco completo delle voci: su schermi stretti la tendina va a capo invece
-   di spingere fuori il pannello */
-.voice-voices .toggle { flex-wrap: wrap; max-width: 100%; }
-#voice-all {
-  font: inherit; font-size: 13.5px; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--line-strong);
-  border-radius: 8px; padding: 6px 9px; min-height: 34px;
-  max-width: 100%; flex: 1 1 220px;
-}
-#voice-all:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.voice-avviso {
-  margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted);
-}
-.voice-avviso:empty { display: none; }
-.voice-avviso.err { color: var(--accent-deep); font-weight: 600; }
-.voice-avviso.ok { color: var(--green); font-weight: 600; }
-
 /* "mostra la password": piccola, sotto il campo, per non rubare spazio */
 .mostra-password {
   display: flex; align-items: center; gap: 6px;
   margin: 6px 0 0; font-size: 12.5px; color: var(--muted); cursor: pointer;
 }
 .mostra-password input { margin: 0; }
-
-/* blocco della voce neurale: visibile solo quando il server ce l'ha */
-.voice-cloud {
-  margin-top: 12px; padding-top: 12px;
-  border-top: 1px dashed var(--line-strong);
-  display: flex; flex-direction: column; gap: 9px;
-}
-.voice-cloud[hidden] { display: none; }
-.voice-cloud .toggle { flex-wrap: wrap; max-width: 100%; }
-
-#voice-cloud-voice {
-  font: inherit; font-size: 13.5px; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--line-strong);
-  border-radius: 8px; padding: 6px 9px; min-height: 34px;
-  max-width: 100%; flex: 1 1 200px;
-}
-#voice-cloud-voice:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* icona accanto a un alimento: la mangiamo prima di leggerla */
 .riga-alimento { display: inline-flex; align-items: center; gap: 9px; }
@@ -1381,18 +1123,10 @@ tr:last-child td { border-bottom: none; }
 .tab.active .card:nth-child(5), .tab.active .day:nth-child(5) { animation-delay: .12s; }
 .tab.active .card:nth-child(n+6), .tab.active .day:nth-child(n+6) { animation-delay: .15s; }
 
-/* ---------- pulizie e igiene ----------
-   Il metodo: quattro frequenze piu' il calendario annuale, divisi in schede
-   (Oggi / Routine / Calendario / Attività) perche' in un'unica colonna il
-   catalogo si ripeteva in piu' blocchi. La gerarchia visiva segue l'ordine
-   d'uso — prima cosa c'e' da fare adesso (grande, con il tempo stimato), poi
-   la routine, poi l'anno. Le righe sono liste, non tabelle: si spuntano con un
-   tocco e su telefono restano leggibili. */
+/* ---------- schede di un'area ----------
+   Una riga di pulsanti che mostra un pannello per volta (le schede della TV,
+   i giochi). `min-height: 42px` e' la misura toccabile del resto dell'app. */
 
-/* Le schede della sezione: Oggi, Routine, Calendario, Attività. La prima
-   schermata era lunga il doppio delle voci perché ogni blocco ripeteva il
-   catalogo; ora se ne vede uno per volta, e la riga delle schede dice dove si
-   e' senza occupare spazio. */
 .ch-nav {
   display: flex; gap: 6px; flex-wrap: wrap;
   background: var(--surface); border: 1px solid var(--line);
@@ -1415,245 +1149,12 @@ tr:last-child td { border-bottom: none; }
 .ch-panel.active { display: block; }
 
 /* Le schede della TV: cinque voci (Intrattenimento, Notizie, Quiz, Film,
-   Giochi). Stessa forma delle schede dell'Igiene — `.ch-nav` — con i bersagli
-   un po' piu' larghi: qui ogni voce ha un'emoji e su schermo stretto vanno a
-   capo. `min-height: 42px` e' la misura toccabile del resto dell'app. */
+   Giochi). Stessa forma delle schede in cima alle aree — `.ch-nav` — con i
+   bersagli un po' piu' larghi: qui ogni voce ha un'emoji e su schermo stretto
+   vanno a capo. `min-height: 42px` e' la misura toccabile del resto dell'app. */
 .tv-nav { gap: 4px; }
 .tv-nav-btn { padding: 8px 12px; min-height: 42px; }
 
-.ch-hero {
-  position: relative; overflow: hidden;
-  display: flex; justify-content: space-between; align-items: center; gap: 20px;
-  flex-wrap: wrap;
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 62%);
-  border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
-  padding: 22px 24px; box-shadow: var(--shadow);
-}
-/* una fascia d'accento in cima: distingue il riquadro «adesso» dagli altri
-   blocchi della sezione senza colorare tutto il fondo */
-.ch-hero::before {
-  content: ''; position: absolute; inset: 0 auto 0 0; width: 4px;
-  background: linear-gradient(180deg, var(--accent), var(--green));
-}
-.ch-hero-fatto { background: linear-gradient(135deg, var(--green-soft) 0%, var(--surface) 62%); }
-.ch-hero-main { min-width: 0; }
-.ch-hero-day {
-  font-size: 11px; font-weight: 600; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
-}
-.ch-hero-num { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.ch-hero-num strong {
-  font-family: var(--font-display); font-size: 40px; font-weight: 700;
-  line-height: 1; letter-spacing: -.03em;
-}
-.ch-hero-num span { color: var(--muted); font-size: 14px; }
-.ch-hero-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-.ch-hero-min {
-  font-family: var(--font-display); font-size: 20px; font-weight: 700;
-  color: var(--accent); line-height: 1.1;
-}
-.ch-hero-min-lab { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
-.ch-pill {
-  display: inline-block; padding: 4px 12px;
-  background: var(--accent-soft); color: var(--accent-deep);
-  border-radius: 999px; font-size: 12px; font-weight: 600;
-}
-.ch-hero-fatto .ch-pill { background: var(--green-soft); color: var(--green); }
-
-/* l'anello di avanzamento: quanto si e' fatto oggi, in un colpo d'occhio.
-   `conic-gradient` con `--pct` disegna la parte piena senza SVG. */
-.ch-ring {
-  flex: none; width: 72px; height: 72px; border-radius: 50%;
-  background:
-    conic-gradient(var(--green) calc(var(--pct, 0) * 1%), var(--line) 0);
-  display: grid; place-items: center;
-}
-.ch-ring::before {
-  content: ''; width: 56px; height: 56px; border-radius: 50%;
-  background: var(--surface);
-  grid-area: 1 / 1;
-}
-.ch-ring-num {
-  grid-area: 1 / 1; z-index: 1;
-  font-family: var(--font-display); font-size: 19px; font-weight: 700;
-  color: var(--ink); font-variant-numeric: tabular-nums;
-}
-.ch-ring-num small { font-size: 12px; color: var(--muted); font-weight: 600; }
-
-/* la settimana distribuita: sette caselle, una per giorno, con il tempo delle
-   settimanali. Serve a far vedere che non sono tutte oggi, che e' il punto del
-   cambiamento: senza, l'utente vede solo che oggi ha meno roba e non sa perche'. */
-.ch-week {
-  display: grid; grid-template-columns: repeat(7, 1fr);
-  gap: 6px; margin-top: 14px;
-}
-.ch-week-day {
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--surface);
-}
-.ch-week-day.oggi { border-color: var(--accent); background: var(--accent-soft); }
-.ch-week-day.vuoto { opacity: .5; }
-.ch-week-nome { font-size: 11px; color: var(--muted); letter-spacing: .02em; }
-.ch-week-day.oggi .ch-week-nome { color: var(--accent-deep); font-weight: 600; }
-.ch-week-min { font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.ch-sub {
-  font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
-  margin: 22px 0 8px; color: var(--ink);
-  display: flex; align-items: baseline; gap: 8px;
-}
-/* un trattino d'accento prima del titolo: separa i blocchi della sezione senza
-   aggiungere un bordo, che su tre blocchi di fila farebbe una griglia pesante */
-.ch-sub::before {
-  content: ''; align-self: center; width: 14px; height: 2px; border-radius: 2px;
-  background: var(--accent); flex: none;
-}
-.ch-hint { font-weight: 400; color: var(--muted); font-size: 12px; }
-.ch-count { color: var(--muted); font-size: 12.5px; margin-left: auto; }
-.ch-day { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-
-.ch-todo { list-style: none; margin: 0; padding: 0; }
-.ch-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto auto auto;
-  align-items: center; gap: 10px;
-  padding: 9px 4px; border-bottom: 1px solid var(--line);
-}
-.ch-row:last-child { border-bottom: none; }
-/* una voce spuntata resta leggibile ma si ritira: si vede che e' fatta senza
-   sparire, altrimenti sembra che il tocco non abbia funzionato */
-.ch-row.done .ch-name, .ch-row.done .ch-when { color: var(--muted); }
-.ch-row.done .ch-name { text-decoration: line-through; text-decoration-color: var(--line-strong); }
-
-.ch-check {
-  width: 26px; height: 26px; padding: 0; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--muted); font-size: 14px; line-height: 1;
-}
-.ch-row.done .ch-check {
-  background: var(--green); border-color: var(--green); color: var(--testo-su-accento); font-weight: 700;
-}
-.ch-name { min-width: 0; }
-.ch-area {
-  font-size: 11px; color: var(--muted); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px;
-  white-space: nowrap;
-}
-/* l'ambiente prende un colore tenue: aiuta a raggruppare a colpo d'occhio le
-   voci della stessa zona (cucina, bagno...) senza aggiungere filtri */
-.ch-area[data-area="cucina"] { background: var(--zona-cucina); border-color: var(--zona-cucina); color: var(--zona-cucina-testo); }
-.ch-area[data-area="bagno"] { background: var(--zona-bagno); border-color: var(--zona-bagno); color: var(--zona-bagno-testo); }
-.ch-area[data-area="camere"] { background: var(--zona-camere); border-color: var(--zona-camere); color: var(--zona-camere-testo); }
-.ch-area[data-area="soggiorno"], .ch-area[data-area="ingresso"] { background: var(--zona-soggiorno); border-color: var(--zona-soggiorno); color: var(--zona-soggiorno-testo); }
-.ch-when { font-size: 12px; color: var(--muted); white-space: nowrap; }
-/* il giorno assegnato a una settimanale: si legge come stato, non come scadenza */
-.ch-when.ch-giorno { color: var(--accent-deep); }
-.ch-min { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ch-clock {
-  width: 28px; height: 28px; padding: 0; font-size: 13px;
-  display: flex; align-items: center; justify-content: center; color: var(--muted);
-}
-.ch-clock:hover { color: var(--accent); border-color: var(--accent); }
-
-/* il blocco del mese: mensili e annuali stanno insieme, con il focus che dice
-   perche' si fanno proprio adesso */
-.ch-month {
-  margin-top: 26px; padding: 18px 20px;
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.ch-month-head {
-  display: flex; justify-content: space-between; align-items: baseline;
-  gap: 12px; flex-wrap: wrap;
-}
-.ch-month-head .ch-sub { margin: 0; font-size: 13.5px; }
-.ch-month-lab { font-size: 12px; color: var(--muted); }
-.ch-focus {
-  margin: 6px 0 4px; font-size: 13px; color: var(--muted); font-style: italic;
-}
-
-.ch-block { margin-bottom: 8px; }
-
-/* regola dei 15 minuti: un'uscita di sicurezza per le giornate piene, non un
-   comando principale — discreta, ma a un tocco di distanza */
-.ch-blitz-row {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  margin-top: 14px;
-}
-.ch-blitz-row button { font-size: 13px; white-space: nowrap; }
-.ch-blitz-hint { font-size: 12px; color: var(--muted); }
-
-/* calendario annuale: un mese per riga, si apre quello corrente */
-.ch-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-.ch-month-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 12px 16px;
-}
-.ch-month-card[open] { grid-column: 1 / -1; }
-.ch-month-card.current { border-color: var(--accent); }
-.ch-month-card summary {
-  cursor: pointer; display: flex; align-items: baseline; gap: 9px;
-  list-style: none; flex-wrap: wrap;
-}
-.ch-month-card summary::-webkit-details-marker { display: none; }
-.ch-month-name {
-  font-family: var(--font-display); font-size: 16px; font-weight: 700; min-width: 92px;
-}
-.ch-month-title { font-size: 12.5px; color: var(--muted); flex: 1; }
-.ch-month-count {
-  font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums;
-  background: var(--paper); border-radius: 999px; padding: 1px 9px;
-}
-.ch-month-card .ch-todo { margin-top: 10px; }
-
-/* catalogo: righe piu' fitte, con i comandi in coda */
-.ch-catalog { list-style: none; margin: 0 0 6px; padding: 0; }
-.ch-cat-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
-  align-items: center; gap: 8px;
-  padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: 13.5px;
-}
-.ch-cat-row:last-child { border-bottom: none; }
-/* disattivata: resta in elenco perche' si puo' riattivare, ma si vede che e' fuori */
-.ch-cat-row.off { opacity: .48; }
-.ch-cat-row.off .ch-name { text-decoration: line-through; }
-.ch-cat-row button { font-size: 12px; padding: 4px 10px; }
-.ch-month-tag {
-  font-size: 11px; color: var(--muted); border: 1px solid var(--line);
-  border-radius: 999px; padding: 1px 8px;
-}
-
-/* --- timer ---
-   Barra fissa in basso: si avvia e si va a pulire, quindi deve restare visibile.
-   Sta sopra il microfono (z 40) e sotto il toast (z 100). */
-.ch-timer {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60;
-  display: flex; align-items: center; gap: 18px;
-  background: var(--ink); color: var(--testo-su-ink);
-  border-radius: 999px; padding: 10px 12px 10px 22px;
-  box-shadow: 0 16px 40px -14px rgba(14, 42, 56, .6);
-  font-size: 13.5px;
-}
-.ch-timer-info { display: flex; align-items: baseline; gap: 12px; }
-.ch-timer-what { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-timer-clock {
-  font-variant-numeric: tabular-nums; font-weight: 600; font-size: 16px;
-  font-family: var(--font-display);
-}
-.ch-timer-actions { display: flex; gap: 6px; }
-.ch-timer button { font-size: 12.5px; padding: 6px 14px; border-radius: 999px; }
-.ch-timer button.primary { background: var(--accent); border-color: var(--accent); }
-.ch-timer button:not(.primary) {
-  background: none; border-color: var(--bordo-su-ink); color: var(--testo-su-ink);
-}
-.ch-timer button:not(.primary):hover { border-color: var(--testo-su-ink); }
-/* tempo scaduto nella regola dei 15 minuti: si vede, non suona — un allarme
-   sonoro mentre si pulisce sarebbe solo fastidioso */
-.ch-timer.scaduto { background: var(--accent-deep); }
-.ch-timer.scaduto .ch-timer-clock { font-size: 15px; }
 
 /* azione secondaria: stesso ingombro del pulsante normale, meno peso visivo */
 .ghost {
@@ -1778,18 +1279,8 @@ body::after {
 .card { transition: transform .16s ease, box-shadow .16s ease; }
 .card:hover { transform: translateY(-2px); }
 
-/* ---------- il microfono chiama ---------- */
-/* Un anello che pulsa quando non e' in ascolto: invita a parlare. Si ferma
-   durante l'ascolto, perche' li' c'e' gia' il battito di `mic-pulse`. */
-.home-mic { animation: invito 3.4s ease-in-out infinite; }
-.home-mic:hover { animation-play-state: paused; }
-@keyframes invito {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(11, 110, 143, .0); }
-  50%      { box-shadow: 0 0 0 10px rgba(11, 110, 143, .12); }
-}
-
 /* ---------- i pulsanti "premi" ---------- */
-.primary, .home-mic, .mic, .home-fab { will-change: transform; }
+.primary, .home-fab { will-change: transform; }
 .primary:active, button:active { transform: scale(.97); }
 button { transition: transform .12s ease; }
 
@@ -1806,7 +1297,6 @@ button { transition: transform .12s ease; }
 .shop-group { animation: rise .35s ease-out backwards; }
 
 /* ---------- striscia della settimana ---------- */
-.ch-week { animation: sale .45s ease-out both; }
 
 /* Chi ha chiesto al sistema meno movimento non vede nulla muoversi: le
    animazioni qui sopra sono tutte decorazione, quindi spegnerle non toglie
@@ -1989,61 +1479,15 @@ button { transition: transform .12s ease; }
 
   .qty-input, .unit-input { width: auto; }
   .shop-item .qty { white-space: nowrap; }
-  /* il toast sta sopra il pulsante vocale, altrimenti lo coprirebbe */
+  /* il toast sta sopra il pulsante flottante, altrimenti lo coprirebbe */
   .toast { bottom: max(92px, calc(env(safe-area-inset-bottom) + 92px)); width: max-content; max-width: calc(100% - 28px); }
 
-  /* la coppia Home+micro resta centrata; i pulsanti sono un po' piu' piccoli
-     (54 invece di 58), quindi l'offset scende a 62px per lasciare lo stesso
-     distacco di 16px fra i due e restare in mezzo. */
-  .mic { right: calc(50% - 62px); bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 22px; }
-  .home-fab { left: calc(50% - 62px); bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 22px; }
+  /* il pulsante Home e' da solo: 54 invece di 58, quindi meta' larghezza sono
+     27px e il centro resta in mezzo */
+  .home-fab { left: calc(50% - 27px); bottom: max(16px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 22px; }
   /* spazio in fondo, altrimenti il pulsante copre l'ultima voce delle liste */
   main { padding-bottom: 88px; }
-  /* il pannello vocale sale dal basso come il modale */
-  .voice { padding: 0; }
-  .voice-box {
-    width: 100%; border-radius: 16px 16px 0 0;
-    padding: 18px 16px max(16px, env(safe-area-inset-bottom));
-  }
 
-  /* pulizie: le righe passano a due fasce — cosa fare a sinistra, stato e
-     comandi a destra — invece di cinque colonne che non stanno nello schermo */
-  .ch-hero { padding: 18px 16px; }
-  .ch-hero-num strong { font-size: 34px; }
-  .ch-ring { width: 60px; height: 60px; }
-  .ch-ring::before { width: 46px; height: 46px; }
-  .ch-ring-num { font-size: 16px; }
-  /* sette caselle non stanno nello schermo: il tempo scende sotto il giorno, e
-     l'abbreviazione a tre lettere basta a riconoscere il giorno */
-  .ch-week { gap: 3px; }
-  .ch-week-day { padding: 6px 2px; border-radius: 8px; }
-  .ch-week-min { font-size: 10.5px; }
-  .ch-row {
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    row-gap: 3px; padding: 11px 2px;
-  }
-  /* nome e ambiente sulla prima riga, stato e tempo sulla seconda */
-  .ch-row .ch-name { grid-column: 2; }
-  .ch-row .ch-area { grid-column: 3; }
-  .ch-row .ch-when { grid-column: 2; font-size: 11.5px; }
-  .ch-row .ch-min { grid-column: 3; justify-self: end; }
-  .ch-row .ch-clock { grid-column: 3; grid-row: 1; justify-self: end; }
-  .ch-row .ch-check { grid-row: 1 / span 2; align-self: center; }
-  .ch-year { grid-template-columns: 1fr; }
-  .ch-cat-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    row-gap: 6px; padding: 10px 2px;
-  }
-  .ch-cat-row .ch-name { grid-column: 1 / -1; }
-  .ch-cat-row button { min-height: 36px; }
-  /* il timer va sopra il microfono: in basso a destra c'e' gia' lui */
-  .ch-timer { bottom: max(84px, calc(env(safe-area-inset-bottom) + 84px)); max-width: calc(100% - 28px); }
-  .ch-timer-what { max-width: 30vw; }
-  /* e il toast sale ancora, per non coprire il timer quando e' attivo */
-  .ch-timer:not(.hidden) ~ .voice, body:has(.ch-timer:not(.hidden)) .toast {
-    bottom: max(150px, calc(env(safe-area-inset-bottom) + 150px));
-  }
-}
 
 /* ---------- progetti ----------
    Una scheda per progetto. La priorita' in stelle sta sotto il titolo, dove

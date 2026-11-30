@@ -84,14 +84,6 @@ CREATE TABLE IF NOT EXISTS profile (
     -- 0 finche' il passo di scelta delle preferite non e' stato mostrato:
     -- serve a riproporlo a chi si era profilato prima che esistesse
     fav_prompted INTEGER NOT NULL DEFAULT 0,
-    -- giorno fisso della settimana per le pulizie (0 = lunedi' ... 6 = domenica):
-    -- la routine crea costanza, dice l'articolo, e il giorno lo sceglie l'utente
-    chore_day INTEGER NOT NULL DEFAULT 5,
-    -- quanti bucati al giorno fa la casa (0-5). Non e' una preferenza estetica:
-    -- da qui si ricava ogni quanto rimettere la lavatrice in moto (vedi
-    -- `igiene.cadenza_lavatrice`), cosi' la voce non resta fissa a un giorno e
-    -- mezzo quando in casa si fanno due bucati al giorno o uno ogni tre.
-    bucati_giorno INTEGER NOT NULL DEFAULT 0,
     -- argomenti delle notizie che interessano, separati da virgola: le sezioni
     -- ANSA da tenere. Vuoto = tutti (vedi `tv.argomenti_scelti`).
     news_topics TEXT NOT NULL DEFAULT '',
@@ -105,36 +97,6 @@ CREATE TABLE IF NOT EXISTS favorites (
     recipe_id  INTEGER PRIMARY KEY REFERENCES recipes(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-
--- ---------------------------------------------------------------- igiene
--- Attivita' di pulizia. Il catalogo di partenza (igiene.py) viene seminato qui
--- come le ricette: si puo' modificare, disattivare o aggiungere senza toccare
--- il codice. `frequency` divide i tre blocchi del metodo (quotidiane,
--- settimanali, mensili) piu' le stagionali, che si fanno nel loro `month`.
-CREATE TABLE IF NOT EXISTS chores (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    name      TEXT NOT NULL UNIQUE,
-    area      TEXT NOT NULL DEFAULT 'Tutta la casa',
-    frequency TEXT NOT NULL DEFAULT 'settimanale',
-    minutes   INTEGER NOT NULL DEFAULT 15,
-    month     INTEGER,                        -- 1-12, solo per le stagionali
-    active    INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
--- Quando un'attivita' e' stata fatta. Le scadenze NON si salvano: si ricavano
--- dall'ultima riga, come i giorni della spesa dal piano. Una tabella di appoggio
--- si disallineerebbe appena si registra un completamento.
-CREATE TABLE IF NOT EXISTS chore_log (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    chore_id   INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
-    date       TEXT NOT NULL,
-    minutes    INTEGER NOT NULL DEFAULT 0,    -- tempo impiegato davvero, 0 se non misurato
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_chore_log_chore ON chore_log(chore_id, date);
-CREATE INDEX IF NOT EXISTS idx_chores_freq ON chores(frequency, month);
 
 -- ---------------------------------------------------------------- faq
 -- Informazioni utili: Wi-Fi, indirizzi, contatti, codici. Le categorie stanno in
@@ -222,16 +184,6 @@ CREATE TABLE IF NOT EXISTS storage (
 
 CREATE INDEX IF NOT EXISTS idx_storage_cat ON storage(category);
 
--- Un'impostazione sola: se usare il modello linguistico per capire i comandi
--- oltre al parser a regole. Sta nella casa e non in `localStorage` perche' e'
--- una scelta dell'utente, non del dispositivo: chi amministra la casa decide se
--- e' disposto a spendere per la comprensione, e le altre case non sono toccate.
--- Zero di default: senza una chiave configurata la comprensione non e'
--- disponibile, e un interruttore acceso che non fa niente confonderebbe.
-CREATE TABLE IF NOT EXISTS llm_prefs (
-    id      INTEGER PRIMARY KEY CHECK (id = 1),
-    abilitato INTEGER NOT NULL DEFAULT 0
-);
 
 -- La foto di una voce di magazzino, per riconoscerla a colpo d'occhio: e' il
 -- motivo per cui si fotografa una mensola o una scatola di cui non si ricorda
@@ -284,7 +236,7 @@ CREATE TABLE IF NOT EXISTS tv_cache (
 -- l'allenamento, ne' viceversa. Vuota = si ricade su `GYM_PLAYLIST` o sulla
 -- predefinita.
 --
--- Una riga sola (id = 1), come `llm_prefs` e `profile`.
+-- Una riga sola (id = 1), come `profile`.
 CREATE TABLE IF NOT EXISTS tv_prefs (
     id           INTEGER PRIMARY KEY CHECK (id = 1),
     playlist     TEXT NOT NULL DEFAULT '',

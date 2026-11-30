@@ -490,61 +490,10 @@ def test_lo_strumento_non_cambia_niente_se_le_password_non_coincidono(monkeypatc
     assert "non coincidono" in capsys.readouterr().out
     assert not houses.autentica(CASA_TEST, "PrimaPassword11")
 
-def test_la_chiave_si_legge_dal_file_segreto(tmp_path, monkeypatch):
-    """Su Windows `segreto.bat`, sul server `segreto.sh`: senza, un riavvio fa
-    tornare la voce meccanica e non si capisce perche'."""
-    (tmp_path / "segreto.bat").write_text(
-        '@echo off\nREM nota\nset "AZURE_SPEECH_KEY=ChiaveDaFile1"\n'
-        'set "AZURE_SPEECH_REGION=italynorth"\n')
-    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
-    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
 
-    assert voce_cloud.chiave() == "ChiaveDaFile1"
-    assert voce_cloud.regione() == "italynorth"
-    assert voce_cloud.configurato()
 
-def test_la_chiave_si_legge_anche_dal_file_sh(tmp_path, monkeypatch):
-    (tmp_path / "segreto.sh").write_text(
-        "# nota\nexport AZURE_SPEECH_KEY='ChiaveDaFile2'\nexport AZURE_SPEECH_REGION=italynorth\n")
-    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
-    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
 
-    assert voce_cloud.chiave() == "ChiaveDaFile2"
 
-def test_la_regione_diventa_minuscola(tmp_path, monkeypatch):
-    """Scritta con maiuscole non funziona, e l'errore non lo dice."""
-    (tmp_path / "segreto.sh").write_text("export AZURE_SPEECH_REGION=ITALYNORTH\n")
-    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
-
-    assert voce_cloud.regione() == "italynorth"
-
-def test_l_ambiente_vince_sul_file(tmp_path, monkeypatch):
-    """Chi esporta la chiave a mano comanda: il file e' un ripiego, non un vincolo."""
-    (tmp_path / "segreto.sh").write_text("export AZURE_SPEECH_KEY=DalFile\n")
-    monkeypatch.setenv("AZURE_SPEECH_KEY", "DallAmbiente")
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
-
-    assert voce_cloud.chiave() == "DallAmbiente"
-
-def test_senza_file_ne_chiave_configurato_e_falso(tmp_path, monkeypatch):
-    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
-    monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
-    monkeypatch.setattr(voce_cloud, "BASE_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(voce_cloud, "_FILE_LETTI", False)
-
-    assert not voce_cloud.configurato()
 
 def test_il_dockerfile_copia_tutto_quello_che_serve(client):
     """Per l'accesso **da ovunque** l'app va su una macchina sempre accesa, e la
@@ -622,7 +571,8 @@ def test_dietro_un_proxy_la_pagina_resta_raggiungibile(anon):
     """Il tunnel inoltra su http, ma chi bussa e' su https: la pagina non deve
     dipendere da quale dei due vede il server. Si guarda che la risposta non
     contenga un indirizzo assoluto in `http://` (un redirect o un link cosi'
-    riporterebbe l'utente fuori dall'https, e il browser blocca il microfono)."""
+    riporterebbe l'utente fuori dall'https, e il browser lo segnalerebbe come
+    pagina non sicura)."""
     html = anon.get("/", headers={"X-Forwarded-Proto": "https",
                                   "X-Forwarded-Host": "casa.esempio.ts.net"}
                     ).get_data(as_text=True)

@@ -21,18 +21,14 @@ import allergens
 import calendario
 import cassaforte
 import cinema
-import comprensione
 import copie
 import dispensa
 import faq
 import houses
-import igiene
 import magazzino
 import ricette_online
 import tv
 import units
-import voice
-import voce_cloud
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Il database storico: la prima casa, quella che raccoglie quello che c'era
@@ -108,9 +104,7 @@ _CSP_BASE = (
     "img-src 'self' data: https://image.tmdb.org https://images.metmuseum.org; "
     "font-src 'self'; "
     "connect-src 'self'; "
-    # l'audio della voce neurale e il WAV muto sono blob/data URL, non risorse
-    # della rete: senza queste due origini la voce resterebbe muta in silenzio
-    "media-src 'self' blob: data:; "
+    "media-src 'self'; "
     "frame-src https://www.youtube-nocookie.com; "
     "worker-src 'self'; manifest-src 'self'; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; "
@@ -325,22 +319,9 @@ def migrate(db):
     # i profili nati prima della scelta dei pasti restano a due, il valore storico
     if have and "meals_per_day" not in have:
         db.execute("ALTER TABLE profile ADD COLUMN meals_per_day INTEGER NOT NULL DEFAULT 2")
-    # il giorno fisso delle pulizie: sabato, come suggerisce l'articolo
-    if have and "chore_day" not in have:
-        db.execute("ALTER TABLE profile ADD COLUMN chore_day INTEGER NOT NULL DEFAULT 5")
-    # quanti bucati al giorno: 0 = non dichiarato, e la lavatrice resta a un
-    # giorno e mezzo (vedi `igiene.cadenza_lavatrice`)
-    if have and "bucati_giorno" not in have:
-        db.execute("ALTER TABLE profile ADD COLUMN bucati_giorno INTEGER NOT NULL DEFAULT 0")
     # gli argomenti delle notizie: vuoto = tutte le sezioni ANSA
     if have and "news_topics" not in have:
         db.execute("ALTER TABLE profile ADD COLUMN news_topics TEXT NOT NULL DEFAULT ''")
-
-    # Il catalogo delle pulizie si semina qui, non in seed.py: la sezione Igiene
-    # deve funzionare anche su un database creato prima che esistesse, senza
-    # obbligare a rilanciare il seed a mano. L'inserimento e' idempotente e non
-    # tocca le righe gia' presenti, cosi' le modifiche dell'utente restano.
-    _semina_pulizie(db)
 
     # La cassaforte creata prima della biometria non ha la seconda scatola: la
     # colonna va aggiunta a mano, come le altre.
@@ -373,13 +354,12 @@ def migrate(db):
     if have and "expires_at" not in have:
         db.execute("ALTER TABLE pantry ADD COLUMN expires_at TEXT")
 
-    # `llm_prefs` e' una tabella **nuova**: `CREATE TABLE IF NOT EXISTS` la crea
-    # gia' su ogni database, vecchio o nuovo. Nessun `ALTER` qui, ma chi domani
-    # aggiunge una **colonna** a quella tabella la aggiunga anche in questo blocco.
-    #
-    # Vale lo stesso per `tv_cache` e per `appointments`: sono nuove, quindi le
-    # crea lo schema su ogni casa. `tv.py` legge comunque in modo tollerante (una
-    # tabella assente si comporta come cache vuota), cosi' la sezione non cade se
+    # `tv_cache` e `appointments` sono tabelle **nuove**: `CREATE TABLE IF NOT
+    # EXISTS` le crea gia' su ogni database, vecchio o nuovo. Nessun `ALTER` qui,
+    # ma chi domani aggiunge una **colonna** a una di quelle tabelle la aggiunga
+    # anche in questo blocco. Le crea lo schema su ogni casa. `tv.py` legge
+    # comunque in modo tollerante (una tabella assente si comporta come cache
+    # vuota), cosi' la sezione non cade se
     # `get_db()` non e' ancora passata di li'. Il calendario invece passa sempre
     # da `get_db()`, quindi la tabella c'e' sempre.
     #
@@ -389,36 +369,6 @@ def migrate(db):
     have = {r["name"] for r in db.execute("PRAGMA table_info(tv_prefs)")}
     if have and "gym_playlist" not in have:
         db.execute("ALTER TABLE tv_prefs ADD COLUMN gym_playlist TEXT NOT NULL DEFAULT ''")
-
-
-def _semina_pulizie(db):
-    # `migrate` viene chiamata anche su database vecchi a cui manca del tutto la
-    # tabella: senza questo controllo il seme fallirebbe su un DB legittimo
-    tabelle = {r["name"] for r in db.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table'")}
-    if "chores" not in tabelle:
-        return
-    esistenti = {r["name"] for r in db.execute("SELECT name FROM chores")}
-    nuove = [v for v in igiene.catalogo() if v["name"] not in esistenti]
-    if nuove:
-        db.executemany(
-            """INSERT INTO chores (name, area, frequency, minutes, month)
-               VALUES (:name, :area, :frequency, :minutes, :month)""",
-            nuove,
-        )
-    # Una voce tolta dal catalogo e' una che l'utente si e' gia' trovato in
-    # elenco: lasciarla lo farebbe convivere con la sua sostituta. I completamenti
-    # si spostano sulla sostituta prima di cancellarla: sono lavoro fatto davvero,
-    # e il `CASCADE` li porterebbe via senza dire niente.
-    for nome, sostituta in igiene.RIMOSSE.items():
-        if sostituta:
-            db.execute(
-                """UPDATE chore_log SET chore_id = (
-                       SELECT id FROM chores WHERE name = ?)
-                   WHERE chore_id IN (SELECT id FROM chores WHERE name = ?)""",
-                (sostituta, nome),
-            )
-        db.execute("DELETE FROM chores WHERE name = ?", (nome,))
 
 
 def _rimuovi_ricette_tolte(db):
@@ -1369,7 +1319,7 @@ def get_profile(db):
 
 
 PROFILE_FIELDS = {"full_name", "restrictions", "onboarded", "fav_prompted",
-                  "meals_per_day", "chore_day", "bucati_giorno", "news_topics"}
+                  "meals_per_day", "news_topics"}
 
 
 def save_profile(db, data):
@@ -1393,22 +1343,6 @@ def save_profile(db, data):
         if scelti not in MEAL_SETS:
             raise ValueError("Numero di pasti non valido (da 1 a 5)")
         values["meals_per_day"] = scelti
-    if "chore_day" in values:
-        try:
-            giorno = int(values["chore_day"])
-        except (TypeError, ValueError):
-            raise ValueError("Giorno delle pulizie non valido (da 0 a 6)")
-        if not 0 <= giorno <= 6:
-            raise ValueError("Giorno delle pulizie non valido (da 0 a 6)")
-        values["chore_day"] = giorno
-    if "bucati_giorno" in values:
-        try:
-            bucati = int(values["bucati_giorno"])
-        except (TypeError, ValueError):
-            raise ValueError("Numero di bucati non valido (da 0 a 5)")
-        if not 0 <= bucati <= 5:
-            raise ValueError("Numero di bucati non valido (da 0 a 5)")
-        values["bucati_giorno"] = bucati
     if "news_topics" in values:
         # si accettano anche liste dall'API, ma si salva testo separato da virgole:
         # e' la forma che `tv.argomenti_scelti` legge, e una stringa vuota e'
@@ -1518,8 +1452,7 @@ def meta():
                     "categories": ["Frutta e Verdura", "Carne e Pesce", "Latticini", "Dispensa",
                                    "Pane e Cereali", "Surgelati", "Bevande", "Dolci", "Altro"],
                     "allergens": [{"key": k, "label": v} for k, v in allergens.ALLERGENS.items()],
-                    "news_topics": tv.ARGOMENTI,
-                    "bucati_opzioni": igiene.BUCATI_OPZIONI})
+                    "news_topics": tv.ARGOMENTI})
 
 
 # ---------------------------------------------------------------- profilo
@@ -2225,6 +2158,8 @@ def shopping_generate():
 # mostrare numeri diversi da quelli a schermo.
 NOMI_MESI = ["", "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
              "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+GIORNI_SETTIMANA = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì",
+                    "sabato", "domenica"]
 GIORNI_BREVI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
 MESI_BREVI = ["gen", "feb", "mar", "apr", "mag", "giu",
               "lug", "ago", "set", "ott", "nov", "dic"]
@@ -2236,7 +2171,7 @@ def _giorno_leggibile(iso):
         d = datetime.date.fromisoformat(iso)
     except (TypeError, ValueError):
         return ""
-    return f"{igiene.GIORNI_SETTIMANA[d.weekday()]} {d.day} {NOMI_MESI[d.month]}"
+    return f"{GIORNI_SETTIMANA[d.weekday()]} {d.day} {NOMI_MESI[d.month]}"
 
 
 def _giorno_breve(iso):
@@ -2334,6 +2269,21 @@ def _scheda_spesa(db, giorno, dal, al, nota):
         "data": datetime.date.today().isoformat(),
         "testo": _testo_condivisione(titolo, voci, (nota or "").strip()),
     }
+
+
+def _oggi(db):
+    """La data di oggi, in un unico posto.
+
+    Si puo' forzare con ?date= (aaaa-mm-gg): serve al calendario per mostrare un
+    giorno scelto e ai test per non dipendere dalla data reale.
+    """
+    richiesta = (request.args.get("date") or "").strip()
+    if richiesta:
+        try:
+            return datetime.date.fromisoformat(richiesta).isoformat()
+        except ValueError:
+            pass
+    return datetime.date.today().isoformat()
 
 
 def _periodo_da_richiesta(db):
@@ -2825,986 +2775,6 @@ def storage_photo(sid):
     return jsonify({"ok": True, "has_photo": True, "hash": impronta})
 
 
-# ---------------------------------------------------------------- voce
-# La comprensione col modello non ha piu' un interruttore: e' **sempre attiva**
-# quando il modello e' configurato. `_comprendi` prova prima il modello e ricade
-# sul parser a regole se non risponde, quindi non serve una preferenza da
-# accendere — e la vecchia tabella `llm_prefs` resta nel database senza essere
-# letta (non la si cancella: e' un dato, e toglierla non porta niente).
-
-
-def _comprendi(testo, db):
-    """Il comando della frase dettata: prima il modello, poi le regole.
-
-    Il modello si usa quando e' configurato. Non c'e' piu' una preferenza da
-    accendere: la comprensione col modello e' **sempre attiva**. Quando risponde
-    `unknown` — o non risponde affatto, perche' manca la rete il modello — si usa
-    il risultato del parser a regole. E' il motivo per cui questa funzione non
-    puo' peggiorare niente: o capisce di piu', o resta com'era.
-
-    Si preferisce il modello anche quando il parser **crede** di aver capito:
-    proprio li' stanno gli errori che il modello corregge ("metti via il vino in
-    cantina" diventava un articolo chiamato "via il vino"). Il parser resta la
-    rete di sicurezza, non la prima scelta.
-    """
-    a_regole = voice.parse(testo)
-    if not comprensione.configurato():
-        return a_regole
-    cmd = comprensione.chiama(testo)
-    if not cmd or cmd.get("intent") == "unknown":
-        return a_regole
-    # La data di un impegno ha bisogno di sapere **che giorno e' oggi**: il
-    # parser a regole lo sa (`_data_detta`), il modello no — "domani" risolto
-    # col suo senso interno del tempo cadrebbe nel 2023, tre anni fa. Quindi per
-    # `event_add` la data del parser vince su quella del modello. Il resto dei
-    # campi li decide il modello, che capisce le frasi che le regole non coprono.
-    if cmd.get("intent") == "event_add" and a_regole.get("when_date"):
-        return {**a_regole, **cmd, "when_date": a_regole["when_date"]}
-    # il parser porta il testo originale (`text`), che il modello non ripete:
-    # si tiene quello, cosi' la risposta dice sempre la frase sentita
-    return {**a_regole, **cmd}
-
-
-def _esegui_impegno(db, cmd):
-    """Crea un impegno dal comando dettato, senza passare per le mani.
-
-    Il promemoria si ricava dalla data: `reminder_days` dice quanti giorni prima
-    avvisare, e `stato_impegno` accende l'avviso quando quel giorno arriva. La
-    risposta dice quando e' stato messo e se avvisa, cosi' chi ha parlato sa se
-    l'ha preso.
-    """
-    titolo = (cmd.get("name") or "").strip()
-    quando = (cmd.get("when_date") or "").strip()[:10]
-    giorno = calendario._data(quando)
-    if not titolo or giorno is None:
-        return jsonify({**cmd, "message": "Non ho capito la data dell'impegno. Riprova."}), 422
-
-    categoria = calendario.categoria_valida(cmd.get("category"))
-    ora = calendario._ora(cmd.get("time"))
-    promemoria = calendario.promemoria_giorni(cmd.get("reminder_days"))
-    cur = db.execute(
-        """INSERT INTO appointments
-           (title, when_date, time, category, notes, reminder_days)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (titolo, quando, ora, categoria, "", promemoria),
-    )
-    db.commit()
-
-    frase = calendario.quando_detto(
-        calendario.stato_impegno(quando, oggi=datetime.date.today().isoformat(),
-                                 promemoria=promemoria))
-    aggiunta = f" alle {ora}" if ora else ""
-    avviso = (f" Ti avviso {promemoria} giorni prima."
-              if promemoria else " Ti avviso il giorno stesso.")
-    return jsonify({**cmd, "message": f"Fatto. {titolo.capitalize()}, {frase}{aggiunta}.{avviso}",
-                    "appointment_id": cur.lastrowid, "reload": ["calendario"]})
-
-
-@app.route("/api/voice", methods=["POST"])
-def voice_command():
-    """Comprende una frase dettata ed esegue il comando.
-
-    Il riconoscimento vocale avviene nel browser (Web Speech API), che consegna
-    solo testo: la comprensione resta qui, dove si può verificare con dei test
-    senza microfono. La risposta contiene anche un messaggio di conferma in
-    italiano, così il client non deve ricostruire da capo cosa è successo.
-
-    Con una chiave del modello configurata e l'interruttore acceso, la
-    comprensione prova prima il modello (vedi `_comprendi`).
-    """
-    db = get_db()
-    data = request.get_json(force=True) or {}
-    cmd = _comprendi(data.get("text"), db)
-
-    if cmd["intent"] == "pantry_add":
-        unit = units.normalize(cmd["unit"] or "pz")
-        qty = parse_float(cmd["quantity"], 1) or 1
-        iid = get_or_create_ingredient(db, cmd["name"], unit)
-        pantry_add_row(db, iid, cmd["name"], qty, unit)
-        db.commit()
-        return jsonify({**cmd, "message": f"Fatto. {cmd['name'].capitalize()} in dispensa, {units.format_quantity(qty)} {unit}.",
-                        "reload": ["pantry", "shopping"]})
-
-    if cmd["intent"] == "shopping_add":
-        unit = units.normalize(cmd["unit"] or "pz")
-        qty = parse_float(cmd["quantity"], 1) or 1
-        row = one(db.execute("SELECT * FROM ingredients WHERE name = ? COLLATE NOCASE", (cmd["name"],)))
-        category = row["category"] if row else "Altro"
-        iid = get_or_create_ingredient(db, cmd["name"], unit, category)
-        add_to_shopping(db, iid, cmd["name"], qty, unit, category)
-        db.commit()
-        return jsonify({**cmd, "message": f"Fatto. {cmd['name'].capitalize()} in lista, {units.format_quantity(qty)} {unit}.",
-                        "reload": ["shopping"]})
-
-    if cmd["intent"] == "storage_add":
-        unit = units.normalize(cmd["unit"] or "pz")
-        qty = parse_float(cmd["quantity"], 1) or 1
-        campi, _ = storage_payload({
-            "name": cmd["name"], "quantity": qty, "unit": unit,
-            "category": cmd.get("category"), "place": cmd.get("place"),
-        })
-        # il magazzino non ha un vincolo di unicita' sul nome (due scatole di viti
-        # in posti diversi sono due voci): si accoda solo se nome e luogo
-        # coincidono, altrimenti si crea una voce nuova
-        esistente = one(db.execute(
-            "SELECT * FROM storage WHERE name = ? COLLATE NOCASE AND unit = ? AND place = ?",
-            (campi["name"], campi["unit"], campi["place"])))
-        if esistente:
-            db.execute("UPDATE storage SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?",
-                       (campi["quantity"], esistente["id"]))
-        else:
-            db.execute(
-                """INSERT INTO storage (name, category, place, quantity, unit, min_quantity, notes)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (campi["name"], campi["category"], campi["place"], campi["quantity"],
-                 campi["unit"], campi["min_quantity"], campi["notes"]))
-        db.commit()
-        dove = _preposizione_luogo(campi["place"])
-        return jsonify({**cmd, "storage_name": campi["name"],
-                        "message": f"Fatto. {campi['name'].capitalize()} in magazzino{dove}, {units.format_quantity(qty)} {unit}.",
-                        "reload": ["magazzino"]})
-
-    if cmd["intent"] == "term_add":
-        current = get_profile(db)["restriction_list"]
-        aggiunti = [t for t in cmd["terms"] if t.lower() not in {c.lower() for c in current}]
-        profile = save_profile(db, {"restrictions": current + aggiunti})
-        if not aggiunti:
-            return jsonify({**cmd, "message": "Già presente nel profilo.",
-                            "reload": []})
-        return jsonify({**cmd, "message": "Annotato. " + ", ".join(aggiunti) + " nel profilo.",
-                        "restriction_list": profile["restriction_list"],
-                        "reload": ["profile"]})
-
-    if cmd["intent"] == "recipe_add":
-        # Non si crea una ricetta vuota: una ricetta senza ingredienti e senza
-        # procedimento non serve a nessuno e resterebbe li' a sporcare l'elenco.
-        # Si apre invece il modulo gia' compilato con quello che si e' detto
-        # (nome ed eventuali ingredienti con le dosi), cosi' la voce fa il lavoro
-        # noioso e l'utente aggiunge la preparazione.
-        ingredienti = cmd.get("items") or []
-        if not cmd["name"]:
-            return jsonify({**cmd, "open_recipe_form": True,
-                            "message": "Apro il modulo per la nuova ricetta."})
-        if ingredienti:
-            return jsonify({**cmd, "open_recipe_form": True,
-                            "message": f"Nuova ricetta: {cmd['name']}, con "
-                                       f"{len(ingredienti)} ingredienti. Completa la preparazione."})
-        return jsonify({**cmd, "open_recipe_form": True,
-                        "message": f"Nuova ricetta: {cmd['name']}. Completa ingredienti e preparazione."})
-
-    if cmd["intent"] == "recipe_search":
-        return jsonify({**cmd, "message": f"Cerco «{cmd['query']}».", "query": cmd["query"]})
-
-    if cmd["intent"] == "recipe_cooked":
-        return _esegui_cucinato(db, cmd)
-
-    if cmd["intent"] == "event_add":
-        return _esegui_impegno(db, cmd)
-
-    if cmd["intent"] == "domanda":
-        return _rispondi_domanda(db, cmd)
-
-    if cmd["intent"] in ("pantry_remove", "pantry_consume"):
-        return _togli_dalla_dispensa(db, cmd)
-
-    if cmd["intent"] == "shopping_remove":
-        return _togli_dalla_spesa(db, cmd)
-
-    if cmd["intent"] == "shopping_check":
-        return _spunta_nella_spesa(db, cmd)
-
-    return jsonify({**cmd, "message": "Non ho capito. Riprova."}), 422
-
-
-def _voci_per_nome(righe, nome):
-    """Le righe il cui nome contiene quello detto, senza maiuscole."""
-    return _righe_che_contengono(righe, (nome or "").strip(), ["name"])
-
-
-def _togli_dalla_dispensa(db, cmd):
-    """Toglie, o scala, un ingrediente dalla dispensa.
-
-    Senza quantita' la voce sparisce ("togli il latte", "ho finito il latte"):
-    chi parla non ce l'ha piu'. Con una quantita' si scala e basta ("ho usato
-    300 grammi di farina"), e solo se resta zero la voce sparisce. Prima questa
-    frase non esisteva per il programma: finiva nel ramo di aggiunta e scriveva
-    in dispensa un articolo col verbo nel nome.
-    """
-    nome = (cmd.get("name") or "").strip()
-    if not nome:
-        return jsonify({**cmd, "message": "Non ho capito cosa togliere dalla dispensa."}), 422
-    righe = _voci_per_nome(
-        rows(db.execute(
-            """SELECT p.id, p.quantity, p.unit, i.name
-               FROM pantry p JOIN ingredients i ON i.id = p.ingredient_id
-               ORDER BY i.name""")),
-        nome)
-    if not righe:
-        return jsonify({**cmd, "message": f"Non c'è {nome} in dispensa.", "reload": ["pantry"]})
-
-    qta = cmd.get("quantity")
-    toccate = []
-    for r in righe:
-        if qta is None:
-            # senza quantita' la voce sparisce: non ce l'ha piu'
-            db.execute("DELETE FROM pantry WHERE id = ?", (r["id"],))
-        else:
-            da_scalare = units.convert(
-                qta, units.normalize(cmd.get("unit") or r["unit"]), r["unit"])
-            nuova = r["quantity"] - (da_scalare if da_scalare is not None else qta)
-            if nuova > 0:
-                db.execute("UPDATE pantry SET quantity = ?, updated_at = datetime('now') WHERE id = ?",
-                           (units.format_quantity(nuova), r["id"]))
-            else:
-                db.execute("DELETE FROM pantry WHERE id = ?", (r["id"],))
-        toccate.append(r["name"])
-    delete_orphan_ingredients(db)
-    db.commit()
-    elenco = ", ".join(toccate)
-    if qta:
-        testo = f"Scalato dalla dispensa: {elenco}."
-    else:
-        testo = f"{'Tolto' if len(toccate) == 1 else 'Tolti'} dalla dispensa: {elenco}."
-    return jsonify({**cmd, "message": testo, "reload": ["pantry", "shopping"]})
-
-
-def _togli_dalla_spesa(db, cmd):
-    """Toglie una voce dalla lista della spesa.
-
-    "togli il latte" senza destinazione parla della lista: la dispensa si nomina
-    ("dalla dispensa"), la lista e' il posto da cui si toglie e basta.
-    """
-    nome = (cmd.get("name") or "").strip()
-    if not nome:
-        return jsonify({**cmd, "message": "Non ho capito cosa togliere dalla lista."}), 422
-    righe = _voci_per_nome(
-        rows(db.execute("SELECT id, name FROM shopping_items WHERE checked = 0 ORDER BY name")),
-        nome)
-    if not righe:
-        return jsonify({**cmd, "message": f"{nome.capitalize()} non è in lista.", "reload": ["shopping"]})
-    for r in righe:
-        db.execute("DELETE FROM shopping_items WHERE id = ?", (r["id"],))
-    delete_orphan_ingredients(db)
-    db.commit()
-    elenco = ", ".join(r["name"] for r in righe)
-    return jsonify({**cmd, "message": f"{'Tolto' if len(righe) == 1 else 'Tolti'} dalla lista: {elenco}.",
-                    "reload": ["shopping"]})
-
-
-def _spunta_nella_spesa(db, cmd):
-    """Spunta una voce come gia' presa ("ho preso il pane", "ho comprato il latte").
-
-    Spunta, non cancella: la voce resta visibile fra quelle prese finche' non si
-    svuota, che e' come funziona la lista a mano.
-    """
-    nome = (cmd.get("name") or "").strip()
-    if not nome:
-        return jsonify({**cmd, "message": "Non ho capito cosa segnare come preso."}), 422
-    righe = _voci_per_nome(
-        rows(db.execute("SELECT id, name FROM shopping_items WHERE checked = 0 ORDER BY name")),
-        nome)
-    if not righe:
-        return jsonify({**cmd, "message": f"{nome.capitalize()} non è in lista.", "reload": ["shopping"]})
-    for r in righe:
-        db.execute("UPDATE shopping_items SET checked = 1 WHERE id = ?", (r["id"],))
-    db.commit()
-    elenco = ", ".join(r["name"] for r in righe)
-    return jsonify({**cmd, "message": f"Segnato come preso: {elenco}.", "reload": ["shopping"]})
-
-
-def _ricette_per_nome(db, nome):
-    """Le ricette il cui nome corrisponde a quello detto, dalla piu' precisa.
-
-    Prima l'uguaglianza, poi il nome contenuto: cosi' "pasta al sugo" trova la
-    ricetta esatta anche se ne esiste un'altra che la contiene ("pasta al sugo
-    della nonna"). Senza ordine, un nome corto ne troverebbe due e chiederebbe
-    di scegliere anche quando una sola e' quella giusta.
-    """
-    nome = (nome or "").strip()
-    if not nome:
-        return []
-    esatte = rows(db.execute(
-        "SELECT * FROM recipes WHERE name = ? COLLATE NOCASE ORDER BY name", (nome,)))
-    if esatte:
-        return esatte
-    return rows(db.execute(
-        "SELECT * FROM recipes WHERE name LIKE ? ORDER BY length(name), name",
-        (f"%{nome}%",)))
-
-
-def _consuma_dispensa(db, rid):
-    """Toglie dalla dispensa gli ingredienti di una ricetta cucinata.
-
-    Restituisce `(scalati, mancanti)`: gli ingredienti effettivamente tolti e
-    quelli che la ricetta chiede ma che in dispensa non c'erano (o non
-    bastavano). Il secondo elenco serve alla conferma: dire "fatto" quando meta'
-    degli ingredienti non c'era sarebbe una bugia, e l'utente se ne accorgerebbe
-    solo alla prossima spesa sbagliata.
-
-    Le unita' si confrontano per dimensione, non per nome: una ricetta in grammi
-    scala una dispensa in chili (sono la stessa cosa), mentre grammi e pezzi non
-    si toccano. Una riga che arriva a zero si cancella invece di restare a zero:
-    una giacenza a zero non e' una scorta, e "0 kg" in dispensa confonderebbe.
-    """
-    scalati, mancanti = [], []
-    for it in db.execute(
-        """SELECT ri.quantity, ri.unit, i.id AS ingredient_id, i.name
-           FROM recipe_items ri JOIN ingredients i ON i.id = ri.ingredient_id
-           WHERE ri.recipe_id = ? ORDER BY i.name""",
-        (rid,),
-    ):
-        dim = units.dimension(it["unit"])
-        gruppo = units.group_key(it["unit"])
-        righe = rows(db.execute(
-            "SELECT * FROM pantry WHERE ingredient_id = ?", (it["ingredient_id"],)))
-        compat = [r for r in righe if units.group_key(r["unit"]) == gruppo]
-        if not compat:
-            mancanti.append(it["name"])
-            continue
-
-        # unita' di lavoro: la base della dimensione (g, ml) quando c'e', cosi'
-        # righe in unita' diverse dello stesso ingrediente si sommano; altrimenti
-        # l'unita' stessa (pz, confezione), che non ha conversioni
-        base = units.base_unit(dim) if dim else compat[0]["unit"]
-        if dim:
-            bisogno, _ = units.to_base(it["quantity"], it["unit"])
-            giacenza = sum(units.to_base(r["quantity"], r["unit"])[0] for r in compat)
-        else:
-            bisogno = it["quantity"]
-            giacenza = sum(r["quantity"] for r in compat)
-
-        residuo = min(bisogno, giacenza)
-        for r in compat:
-            if residuo <= 0:
-                break
-            in_base = units.convert(r["quantity"], r["unit"], base) if dim else r["quantity"]
-            tolgo = min(in_base, residuo)
-            nuova = in_base - tolgo
-            if nuova <= 0:
-                db.execute("DELETE FROM pantry WHERE id = ?", (r["id"],))
-            else:
-                ripristino = units.convert(nuova, base, r["unit"]) if dim else nuova
-                db.execute(
-                    "UPDATE pantry SET quantity = ?, updated_at = datetime('now') WHERE id = ?",
-                    (ripristino, r["id"]))
-            residuo -= tolgo
-
-        if giacenza <= 0 or bisogno > giacenza:
-            mancanti.append(it["name"])
-        else:
-            scalati.append(it["name"])
-
-    delete_orphan_ingredients(db)
-    return scalati, mancanti
-
-
-def _esegui_cucinato(db, cmd):
-    """"Ho cucinato X": cerca la ricetta e scala la dispensa di quello che serve."""
-    nome = cmd["name"]
-    trovate = _ricette_per_nome(db, nome)
-    if not trovate:
-        return jsonify({**cmd, "message": f"Non ho una ricetta «{nome}». "
-                        "Se l'hai appena aggiunta, completa prima il modulo.",
-                        "reload": []})
-    if len(trovate) > 1:
-        elenco = ", ".join(r["name"] for r in trovate[:5])
-        return jsonify({**cmd, "message": f"Ho piu' ricette che somigliano a «{nome}»: "
-                        f"{elenco}. Dimmi il nome per intero.", "reload": []})
-
-    ricetta = trovate[0]
-    scalati, mancanti = _consuma_dispensa(db, ricetta["id"])
-    rebuild_shopping(db)
-    db.commit()
-
-    if not scalati and not mancanti:
-        testo = f"«{ricetta['name']}» non ha ingredienti: non c'e' niente da scalare."
-    elif not scalati:
-        testo = (f"Dispensa invariata: per «{ricetta['name']}» non c'era niente "
-                 f"({', '.join(mancanti)}).")
-    else:
-        testo = (f"Fatto. Scalato dalla dispensa per «{ricetta['name']}»: "
-                 f"{', '.join(scalati)}.")
-        if mancanti:
-            testo += f" In dispensa non bastava: {', '.join(mancanti)}."
-    return jsonify({**cmd, "recipe": ricetta["name"], "scalati": scalati,
-                    "mancanti": mancanti, "message": testo,
-                    "reload": ["pantry", "shopping"]})
-
-
-def _righe_che_contengono(righe, cerca, campi):
-    """Le righe in cui uno dei campi contiene il testo cercato.
-
-    Senza argomento si restituisce tutto: "che cosa c'e' in dispensa" vuole
-    l'elenco, non una ricerca. Il confronto e' senza maiuscole e per parte di
-    parola: "pomodor" trova "Pomodori pelati".
-    """
-    if not cerca:
-        return list(righe)
-    cerca = cerca.lower()
-    return [r for r in righe
-            if any(cerca in str(r[c] or "").lower() for c in campi)]
-
-
-def _rispondi_domanda(db, cmd):
-    """Risponde a una domanda invece di eseguirla.
-
-    Il testo della risposta viene letto ad alta voce, quindi e' una frase in
-    italiano, non un elenco di dati: chi ascolta deve capire senza guardare.
-    """
-    area = cmd.get("area")
-    cerca = (cmd.get("query") or "").strip()
-    resta = "Puoi chiedere: «che cosa c'è in dispensa», «quanto sale serve»."
-
-    if area == "pantry":
-        # la dispensa tiene il nome nell'ingrediente: la tabella pantry ha solo
-        # la quantita' e l'unita', unite per `ingredient_id`
-        righe = _righe_che_contengono(
-            db.execute(
-                """SELECT i.name, p.quantity, p.unit
-                   FROM pantry p JOIN ingredients i ON i.id = p.ingredient_id
-                   ORDER BY i.name"""),
-            cerca, ["name"])
-        if not righe:
-            testo = (f"Non c'è {cerca} in dispensa." if cerca
-                     else "La dispensa è vuota.")
-            return jsonify({**cmd, "message": testo, "reload": []})
-        if cerca:
-            r = righe[0]
-            testo = f"In dispensa ci sono {units.format_quantity(r['quantity'])} {r['unit']} di {r['name']}."
-        else:
-            pezzi = [f"{r['name']} {units.format_quantity(r['quantity'])} {r['unit']}"
-                     for r in righe[:6]]
-            testo = f"In dispensa: {', '.join(pezzi)}"
-            if len(righe) > 6:
-                testo += f", e altre {len(righe) - 6} voci"
-            testo += "."
-        return jsonify({**cmd, "message": testo, "reload": []})
-
-    if area == "shopping":
-        # `shopping_items` in due parole: la tabella vera e' questa, e la vista
-        # `shopping` non esiste (era l'unico posto del codice a nominarla, e la
-        # domanda sulla lista rispondeva 500 "no such table: shopping").
-        righe = _righe_che_contengono(
-            db.execute("SELECT name, quantity, unit FROM shopping_items ORDER BY name"),
-            cerca, ["name"])
-        if not righe:
-            testo = (f"{cerca.capitalize()} non è in lista." if cerca
-                     else "La lista della spesa è vuota.")
-            return jsonify({**cmd, "message": testo, "reload": []})
-        pezzi = [f"{r['name']} {units.format_quantity(r['quantity'])} {r['unit']}"
-                 for r in righe[:6]]
-        testo = f"In lista: {', '.join(pezzi)}"
-        if len(righe) > 6:
-            testo += f", e altre {len(righe) - 6} voci"
-        return jsonify({**cmd, "message": testo + ".", "reload": []})
-
-    if area == "storage":
-        righe = _righe_che_contengono(
-            db.execute("SELECT name, quantity, unit, place FROM storage ORDER BY name"),
-            cerca, ["name"])
-        if not righe:
-            testo = (f"{cerca.capitalize()} non è in magazzino." if cerca
-                     else "Il magazzino è vuoto.")
-            return jsonify({**cmd, "message": testo, "reload": []})
-        pezzi = [f"{r['name']} {units.format_quantity(r['quantity'])} {r['unit']} ({r['place']})"
-                 for r in righe[:5]]
-        testo = f"In magazzino: {', '.join(pezzi)}"
-        if len(righe) > 5:
-            testo += f", e altre {len(righe) - 5} voci"
-        return jsonify({**cmd, "message": testo + ".", "reload": ["magazzino"]})
-
-    if area == "recipes":
-        if cerca:
-            righe = _righe_che_contengono(
-                db.execute("SELECT name FROM recipes ORDER BY name"), cerca, ["name"])
-            if righe:
-                nomi = ", ".join(r["name"] for r in righe[:5])
-                return jsonify({**cmd, "intent": "recipe_search", "query": cerca,
-                                "message": f"Ho trovato: {nomi}.", "reload": []})
-        n = one(db.execute("SELECT COUNT(*) AS n FROM recipes"))["n"]
-        testo = (f"Non ho ricette con {cerca}. Ne hai {n} in tutto." if cerca
-                 else f"Hai {n} ricette.")
-        return jsonify({**cmd, "message": testo, "reload": []})
-
-    if area == "chores":
-        # le scadenze non si salvano: si ricavano dall'ultima volta fatta
-        oggi = _oggi(db)
-        ultime = _ultime(db)
-        attivita = rows(db.execute("SELECT * FROM chores WHERE active = 1 ORDER BY name"))
-        for voce in attivita:
-            voce.update(igiene.scadenza(voce["frequency"], ultime.get(voce["id"]),
-                                        oggi, voce["month"]))
-        da_fare = [v for v in attivita if v.get("scaduta")]
-        if not da_fare:
-            return jsonify({**cmd, "message": "Non c'è nessuna pulizia in ritardo.",
-                            "reload": ["igiene"]})
-        nomi = ", ".join(v["name"] for v in da_fare[:5])
-        testo = f"Pulizie da fare: {nomi}"
-        if len(da_fare) > 5:
-            testo += f", e altre {len(da_fare) - 5}"
-        return jsonify({**cmd, "message": testo + ".", "reload": ["igiene"]})
-
-    if area == "profile":
-        lista = get_profile(db)["restriction_list"]
-        testo = (f"Nel profilo ci sono: {', '.join(lista)}." if lista
-                 else "Nel profilo non c'è nessuna allergia o intolleranza.")
-        return jsonify({**cmd, "message": testo, "reload": []})
-
-    # domanda senza un posto chiaro dove guardare: meglio dirlo che rispondere a caso
-    return jsonify({**cmd, "message": "Non ho capito la domanda. " + resta, "reload": []})
-
-
-@app.route("/api/voce/config")
-def voce_config():
-    """Se la voce neurale e' disponibile, e con quali voci.
-
-    Non espone la chiave ne' l'area: dice solo se la sintesi cloud e' pronta e
-    l'elenco delle voci fra cui scegliere. Il client decide in base a questo se
-    usare il cloud o ripiegare sulla voce del browser.
-
-    Dice anche tre cose sulla comprensione col modello, che sono diverse fra
-    loro e il pannello non deve confondere: se la configurazione **c'e'**
-    (`llm_disponibile`), se il modello **risponde adesso** (`llm_pronto`) e —
-    quando non risponde — **cosa manca** (`llm_manca`). L'interruttore si mostra
-    solo se il modello risponde: un endpoint locale c'e' sempre, anche a Ollama
-    spento, e senza `llm_pronto` si accendeva a vuoto.
-    """
-    db = get_db()
-    return jsonify({
-        "cloud": voce_cloud.configurato(),
-        # la trascrizione usa la stessa chiave della sintesi: se la voce neurale
-        # e' pronta, lo e' anche l'ascolto, e il microfono puo' passare dal server
-        "ascolto": voce_cloud.configurato(),
-        "voci": voce_cloud.elenco_voci(),
-        "predefinita": voce_cloud.VOCE_PREDEFINITA,
-        "max_caratteri": voce_cloud.MAX_CARATTERI,
-        # `disponibile` dice che la configurazione c'e'; `pronto` che il modello
-        # risponde **adesso**. Un endpoint locale c'e' sempre (il predefinito),
-        # anche a Ollama spento: senza la seconda, si crederebbe pronto un
-        # modello che non risponde, e ogni comando finirebbe in silenzio sulle
-        # regole. `llm_abilitato` resta per compatibilita': non c'e' piu' un
-        # interruttore, la comprensione col modello e' sempre attiva.
-        "llm_disponibile": comprensione.configurato(),
-        "llm_pronto": comprensione.raggiungibile(),
-        "llm_manca": comprensione.messaggio_stato(),
-        "llm_abilitato": True,
-    })
-
-
-@app.route("/api/voce/llm", methods=["PUT"])
-def voce_llm():
-    """Non c'e' piu' niente da accendere: la comprensione col modello e' sempre
-    attiva quando il modello e' configurato.
-
-    La rotta resta per non rompere chi la chiamava, e risponde con lo stato. Se
-    il modello non risponde **adesso** lo dice con un 400 e la causa: un comando
-    in quel momento ricadrebbe sulle regole, e tacerlo farebbe credere che il
-    modello stia capendo.
-    """
-    if not comprensione.raggiungibile():
-        return jsonify({"error": comprensione.messaggio_stato()
-                                 or "Nessun modello raggiungibile. Avvialo e riprova."}), 400
-    return jsonify({"llm_disponibile": comprensione.configurato(),
-                    "llm_pronto": True,
-                    "llm_manca": "",
-                    "llm_abilitato": True})
-
-
-@app.route("/api/voce/parla", methods=["POST"])
-def voce_parla():
-    """Restituisce l'audio MP3 di una frase, sintetizzato dalla voce neurale.
-
-    La chiave del servizio resta sul server: il browser riceve solo l'audio. E'
-    il motivo per cui questa rotta esiste invece di chiamare Azure dal client.
-
-    L'audio si scarica e si consegna, senza salvarlo: una cache di frasi di casa
-    su disco sarebbe un dato in piu' da custodire per un guadagno minimo.
-
-    Va tenuto presente il costo: ogni frase non ripetuta e' una chiamata fatturata.
-    Per questo il client **non** richiama il cloud per le frasi gia' sentite, e
-    c'e' un limite di lunghezza.
-    """
-    if not voce_cloud.configurato():
-        # 503 e non 500: non e' un guasto, e' una funzione non attivata. Il client
-        # lo usa per ripiegare sulla voce del browser senza mostrare un errore.
-        return jsonify({"error": "Sintesi vocale cloud non configurata"}), 503
-
-    data = request.get_json(force=True) or {}
-    testo = (data.get("text") or "").strip()
-    voce = data.get("voice") or voce_cloud.VOCE_PREDEFINITA
-    stile = data.get("style") or None
-
-    try:
-        audio = voce_cloud.sintetizza(
-            testo, voce,
-            rate=data.get("rate", 1.0),
-            pitch=data.get("pitch", 0.0),
-            stile=stile,
-        )
-    except voce_cloud.ErroreVoce as e:
-        # il messaggio e' gia' pensato per l'utente: dice cosa non va senza
-        # riportare dettagli della risorsa Azure
-        return jsonify({"error": str(e)}), e.stato
-
-    risposta = app.response_class(audio, mimetype="audio/mpeg")
-    # la voce di conferma di un comando non cambia: si puo' riusare per un po'
-    risposta.headers["Cache-Control"] = "private, max-age=300"
-    return risposta
-
-
-@app.route("/api/voce/ascolta", methods=["POST"])
-def voce_ascolta():
-    """Trascrive una registrazione e restituisce il testo del comando.
-
-    Perche' non direttamente nel browser: la Web Speech API manda l'audio ai
-    server di Google, e in molte case quel traffico e' bloccato (firewall,
-    antivirus, VPN). Il browser risponde "network" e il microfono resta muto
-    senza rimedio. Il server invece esce, quindi la trascrizione si sposta qui:
-    il browser registra e manda i byte, il server parla con Azure.
-
-    Il corpo e' il WAV grezzo (PCM 16 kHz mono), non JSON: e' un file, e
-    infilarlo in base64 lo gonfierebbe di un terzo per nulla.
-
-    Con la chiave assente risponde 503, cosi' il client sa che puo' ripiegare
-    sul riconoscimento del browser invece di mostrare un errore.
-    """
-    if not casa_attiva():
-        return jsonify({"error": "Non sei collegato a nessuna casa"}), 401
-
-    audio = request.get_data(cache=False)
-    try:
-        testo = voce_cloud.trascrivi(audio)
-    except voce_cloud.ErroreAscolto as e:
-        # il messaggio e' gia' pensato per l'utente
-        return jsonify({"error": str(e)}), e.stato
-
-    # L'ascolto continuo deve sapere se la frase era rivolta all'app: la
-    # trascrizione e la sveglia viaggiano insieme, cosi' il client non deve
-    # indovinare da solo con una seconda comprensione che puo' divergere.
-    # Vuoto vuol dire "non ho sentito nulla": non e' un errore, e il client lo
-    # dice con parole sue. Si distingue dalla frase non capita.
-    svegliato, resto = voice.sveglia(testo)
-    return jsonify({"testo": testo, "sveglia": svegliato, "resto": resto})
-
-
-@app.route("/api/voce/sveglia", methods=["POST"])
-def voce_sveglia():
-    """Dice se una frase contiene la parola di sveglia, **senza eseguire nulla**.
-
-    Serve all'ascolto continuo quando la trascrizione la fa il browser: in quel
-    caso il client ha gia' il testo e deve solo sapere se era rivolto all'app.
-    Mandarlo a `/api/voice` sarebbe sbagliato, perche' quello esegue il comando:
-    in ascolto continuo si sentono anche le frasi che non c'entrano, e
-    eseguirle tutte sarebbe il contrario di quello che serve.
-    """
-    if not casa_attiva():
-        return jsonify({"error": "Non sei collegato a nessuna casa"}), 401
-
-    data = request.get_json(force=True) or {}
-    svegliato, resto = voice.sveglia(data.get("text"))
-    return jsonify({"sveglia": svegliato, "resto": resto})
-
-
-def _preposizione_luogo(luogo):
-    """Preposizione giusta per il luogo, così la conferma si può anche ascoltare.
-
-    "nel cantina" si sente subito sbagliato, e la conferma viene letta ad alta
-    voce: la preposizione va scelta, non concatenata.
-    """
-    if not luogo:
-        return ""
-    articolo = {
-        "Ripostiglio": "nel",       # nel ripostiglio, non "in ripostiglio"
-        "Balcone": "sul", "Terrazzo": "sul",
-    }
-    return f" {articolo.get(luogo, 'in')} {luogo.lower()}"
-
-
-def pantry_add_row(db, iid, name, qty, unit):
-    """Accoda alla riga esistente se l'unità è compatibile, altrimenti ne crea una."""
-    existing = one(db.execute(
-        "SELECT * FROM pantry WHERE ingredient_id = ? AND unit = ?", (iid, unit)))
-    if not existing:
-        for cand in db.execute("SELECT * FROM pantry WHERE ingredient_id = ?", (iid,)):
-            converted = units.convert(qty, unit, cand["unit"])
-            if converted is not None:
-                db.execute("UPDATE pantry SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?",
-                           (units.format_quantity(converted), cand["id"]))
-                return
-    if existing:
-        db.execute("UPDATE pantry SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?",
-                   (units.format_quantity(qty), existing["id"]))
-    else:
-        db.execute("INSERT INTO pantry (ingredient_id, quantity, unit) VALUES (?, ?, ?)",
-                   (iid, qty, unit))
-
-
-def add_to_shopping(db, iid, name, qty, unit, category):
-    """Fonde con una voce aperta dello stesso ingrediente, come la generazione."""
-    row = one(db.execute(
-        "SELECT * FROM shopping_items WHERE ingredient_id = ? AND checked = 0 AND unit = ?",
-        (iid, unit)))
-    if not row:
-        for cand in db.execute(
-            "SELECT * FROM shopping_items WHERE ingredient_id = ? AND checked = 0", (iid,)
-        ):
-            converted = units.convert(qty, unit, cand["unit"])
-            if converted is not None:
-                db.execute("UPDATE shopping_items SET quantity = ? WHERE id = ?",
-                           (units.format_quantity(cand["quantity"] + converted), cand["id"]))
-                return
-    if row:
-        db.execute("UPDATE shopping_items SET quantity = ? WHERE id = ?",
-                   (units.format_quantity(row["quantity"] + qty), row["id"]))
-    else:
-        db.execute(
-            "INSERT INTO shopping_items (name, quantity, unit, category, ingredient_id) VALUES (?, ?, ?, ?, ?)",
-            (name, qty, unit, category, iid))
-
-
-# ------------------------------------------------------------------ igiene
-# Le attivita' di pulizia e quando vanno rifatte. Il catalogo sta in `chores`,
-# la cronologia in `chore_log`; le scadenze si calcolano a ogni lettura da
-# `igiene.scadenza`, non si salvano.
-
-def _oggi(db):
-    """La data di oggi, in un unico posto.
-
-    Si puo' forzare con ?date= (aaaa-mm-gg): serve al calendario per mostrare un
-    giorno scelto e ai test per non dipendere dalla data reale.
-    """
-    richiesta = (request.args.get("date") or "").strip()
-    if richiesta:
-        try:
-            return datetime.date.fromisoformat(richiesta).isoformat()
-        except ValueError:
-            pass
-    return datetime.date.today().isoformat()
-
-
-def _ultime(db):
-    """L'ultima volta che ogni attivita' e' stata fatta: {chore_id: 'aaaa-mm-gg'}."""
-    cur = db.execute("SELECT chore_id, MAX(date) AS ultima FROM chore_log GROUP BY chore_id")
-    return {r["chore_id"]: r["ultima"] for r in cur}
-
-
-def _chore_o_404(db, cid):
-    row = one(db.execute("SELECT * FROM chores WHERE id = ?", (cid,)))
-    if row is None:
-        return None, bad_request("Attività non trovata", 404)
-    return row, None
-
-
-@app.route("/api/chores/meta")
-def chores_meta():
-    """Le scelte fisse della sezione: frequenze, ambienti, mesi, giorni."""
-    db = get_db()
-    profilo = get_profile(db)
-    return jsonify({
-        "frequencies": igiene.FREQUENZE,
-        "areas": igiene.AMBIENTI,
-        "days": [{"key": i, "label": g} for i, g in enumerate(igiene.GIORNI_SETTIMANA)],
-        "months": igiene.mesi(),
-        "chore_day": profilo.get("chore_day") or 0,
-        "bucati_giorno": profilo.get("bucati_giorno") or 0,
-        "bucati_opzioni": igiene.BUCATI_OPZIONI,
-    })
-
-
-@app.route("/api/chores", methods=["GET"])
-def chores_list():
-    """Il catalogo con lo stato di scadenza, e cosa c'e' da fare oggi."""
-    db = get_db()
-    oggi = _oggi(db)
-    ultime = _ultime(db)
-    attivita = rows(db.execute("SELECT * FROM chores ORDER BY frequency, area, name"))
-
-    profilo = get_profile(db)
-    bucati = profilo.get("bucati_giorno") or 0
-    for voce in attivita:
-        cadenza = (igiene.cadenza_lavatrice(bucati)
-                   if voce["name"] == igiene.LAVATRICE else None)
-        voce.update(igiene.scadenza(voce["frequency"], ultime.get(voce["id"]), oggi,
-                                    voce["month"], cadenza=cadenza))
-
-    giorno = profilo.get("chore_day") or 0
-    # il catalogo porta il giorno assegnato: la sezione Routine elenca da qui, non
-    # dai gruppi del piano, e senza il campo non potrebbe mostrare quando tocca
-    giorni = igiene.giorni_settimanali(attivita, giorno)
-    oggi_d = datetime.date.fromisoformat(oggi)
-    for voce in attivita:
-        assegnato = giorni.get(voce["id"])
-        voce["giorno_settimanale"] = assegnato
-        voce["giorno_settimanale_nome"] = (
-            igiene.GIORNI_SETTIMANA[assegnato] if assegnato is not None else None)
-        voce["giorno_settimanale_oggi"] = (
-            assegnato == oggi_d.weekday() if assegnato is not None else False)
-    piano = igiene.piano(attivita, ultime, oggi, giorno, giorni, bucati_giorno=bucati)
-    return jsonify({"oggi": oggi, "attivita": attivita, "piano": piano,
-                    "attive": sum(1 for v in attivita if v["active"])})
-
-
-@app.route("/api/chores", methods=["POST"])
-def chores_add():
-    db = get_db()
-    data = request.get_json(force=True) or {}
-    name = (data.get("name") or "").strip()
-    if not name:
-        return bad_request("Il nome è obbligatorio")
-    freq = data.get("frequency") or "settimanale"
-    if freq not in igiene.CADENZE and freq != "stagionale":
-        return bad_request("Frequenza non valida")
-    month = data.get("month")
-    if freq == "stagionale":
-        if not isinstance(month, int) or not 1 <= month <= 12:
-            return bad_request("Un'attività annuale richiede un mese da 1 a 12")
-    else:
-        month = None
-    try:
-        cur = db.execute(
-            """INSERT INTO chores (name, area, frequency, minutes, month)
-               VALUES (?, ?, ?, ?, ?)""",
-            (name, data.get("area") or "Tutta la casa", freq,
-             max(0, int(data.get("minutes") or 15)), month))
-    except sqlite3.IntegrityError:
-        return bad_request("Esiste già un'attività con questo nome")
-    db.commit()
-    return jsonify(one(db.execute("SELECT * FROM chores WHERE id = ?", (cur.lastrowid,)))), 201
-
-
-@app.route("/api/chores/<int:cid>", methods=["PUT", "DELETE"])
-def chores_modify(cid):
-    db = get_db()
-    row, errore = _chore_o_404(db, cid)
-    if errore:
-        return errore
-    if request.method == "DELETE":
-        db.execute("DELETE FROM chores WHERE id = ?", (cid,))
-        db.commit()
-        return jsonify({"ok": True})
-
-    data = request.get_json(force=True) or {}
-    campi = {}
-    if "name" in data:
-        nome = (data.get("name") or "").strip()
-        if not nome:
-            return bad_request("Il nome è obbligatorio")
-        campi["name"] = nome
-    if "area" in data:
-        campi["area"] = data["area"] or "Tutta la casa"
-    if "minutes" in data:
-        try:
-            campi["minutes"] = max(0, int(data["minutes"]))
-        except (TypeError, ValueError):
-            return bad_request("Minuti non validi")
-    if "active" in data:
-        campi["active"] = 1 if data["active"] else 0
-    if "frequency" in data:
-        if data["frequency"] not in igiene.CADENZE and data["frequency"] != "stagionale":
-            return bad_request("Frequenza non valida")
-        campi["frequency"] = data["frequency"]
-    # il mese segue la frequenza: si azzera quando l'attivita' non e' annuale,
-    # altrimenti resterebbe un mese su una voce che non lo usa
-    freq_finale = campi.get("frequency", row["frequency"])
-    if freq_finale == "stagionale":
-        mese = data.get("month", row["month"])
-        if not isinstance(mese, int) or not 1 <= mese <= 12:
-            return bad_request("Un'attività annuale richiede un mese da 1 a 12")
-        campi["month"] = mese
-    else:
-        campi["month"] = None
-
-    try:
-        assignments = ", ".join(f"{k} = ?" for k in campi)
-        db.execute(f"UPDATE chores SET {assignments} WHERE id = ?", [*campi.values(), cid])
-    except sqlite3.IntegrityError:
-        return bad_request("Esiste già un'attività con questo nome")
-    db.commit()
-    return jsonify(one(db.execute("SELECT * FROM chores WHERE id = ?", (cid,))))
-
-
-@app.route("/api/chores/<int:cid>/done", methods=["POST", "DELETE"])
-def chores_done(cid):
-    """Segna un'attivita' come fatta oggi, o annulla l'ultima volta.
-
-    I minuti sono il tempo impiegato davvero, se misurato: 0 significa "fatto,
-    ma non cronometrato" e non va confuso con un'attivita' da zero minuti.
-    """
-    db = get_db()
-    _row, errore = _chore_o_404(db, cid)
-    if errore:
-        return errore
-
-    if request.method == "DELETE":
-        ultima = one(db.execute(
-            "SELECT * FROM chore_log WHERE chore_id = ? ORDER BY date DESC, id DESC LIMIT 1", (cid,)))
-        if ultima is None:
-            return bad_request("Nessun completamento da annullare", 404)
-        db.execute("DELETE FROM chore_log WHERE id = ?", (ultima["id"],))
-        db.commit()
-        return jsonify({"ok": True, "annullata": ultima["date"]})
-
-    data = request.get_json(silent=True) or {}
-    try:
-        minuti = max(0, int(data.get("minutes") or 0))
-    except (TypeError, ValueError):
-        return bad_request("Minuti non validi")
-    giorno = (data.get("date") or _oggi(db))
-    try:
-        giorno = datetime.date.fromisoformat(str(giorno)[:10]).isoformat()
-    except ValueError:
-        return bad_request("Data non valida")
-
-    # Si salva anche l'ora: le cadenze frazionarie (un giorno e mezzo) contano
-    # mezza giornata, e con la sola data la mezza si perderebbe (vedi
-    # `igiene.scadenza`). Se il chiamante manda un istante, si conserva quello;
-    # altrimenti l'ora corrente.
-    istante = str(data.get("date") or "").strip()
-    quando = istante if len(istante) > 10 else datetime.datetime.now().isoformat(timespec="seconds")
-    db.execute("INSERT INTO chore_log (chore_id, date, minutes) VALUES (?, ?, ?)",
-               (cid, quando, minuti))
-    db.commit()
-    return jsonify({"ok": True, "date": giorno, "minutes": minuti})
-
-
-@app.route("/api/chores/history")
-def chores_history():
-    """Le ultime pulizie fatte, con il tempo impiegato quando e' stato misurato."""
-    db = get_db()
-    limite = request.args.get("limit", type=int) or 30
-    cur = db.execute(
-        """SELECT l.id, l.chore_id, l.date, l.minutes, c.name, c.area, c.frequency
-           FROM chore_log l JOIN chores c ON c.id = l.chore_id
-           ORDER BY l.date DESC, l.id DESC LIMIT ?""",
-        (max(1, min(limite, 200)),))
-    return jsonify(rows(cur))
-
-
-@app.route("/api/chores/summary")
-def chores_summary():
-    """Quanto tempo e' andato nelle pulizie: oggi, questa settimana, questo mese.
-
-    Si contano solo i completamenti cronometrati: le attivita' spuntate senza
-    timer non hanno un tempo, e contarle come zero abbasserebbe la media.
-    """
-    db = get_db()
-    oggi = datetime.date.fromisoformat(_oggi(db))
-    lunedi = oggi - datetime.timedelta(days=oggi.weekday())
-    inizio_mese = oggi.replace(day=1)
-
-    def totale(da):
-        row = one(db.execute(
-            "SELECT COUNT(*) AS volte, COALESCE(SUM(minutes), 0) AS minuti FROM chore_log WHERE date >= ?",
-            (da.isoformat(),)))
-        return {"volte": row["volte"], "minuti": row["minuti"]}
-
-    return jsonify({
-        "oggi": totale(oggi),
-        "settimana": {**totale(lunedi), "dal": lunedi.isoformat()},
-        "mese": {**totale(inizio_mese), "dal": inizio_mese.isoformat()},
-    })
-
-
 # ---------------------------------------------------------------------- faq
 # Informazioni utili da consultare: Wi-Fi, indirizzi, contatti, codici. Le voci
 # vivono **cifrate** nel database della casa, e il modulo si apre con un
@@ -4209,12 +3179,10 @@ def _database_ha_dati(percorso):
 
     Non basta guardare le ricette: c'e' chi usa l'app solo per le FAQ (la
     password del Wi-Fi) o solo per la dispensa, e scartare il suo file perche'
-    non ha ricette renderebbe irraggiungibili dei dati veri. `chores` non conta:
-    le voci delle pulizie le semina lo schema, quindi sono piene anche in un
-    file creato dal nulla.
+    non ha ricette renderebbe irraggiungibili dei dati veri.
     """
     tabelle = ("recipes", "pantry", "shopping_items", "faq", "storage",
-               "projects", "meal_plan", "favorites", "chore_log", "ingredients",
+               "projects", "meal_plan", "favorites", "ingredients",
                "profile", "cinema_preferiti", "cinema_nascosti", "cassaforte")
     try:
         with closing(sqlite3.connect(f"file:{percorso}?mode=ro", uri=True)) as db:

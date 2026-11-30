@@ -13,8 +13,8 @@
   lavoro dell'utente.** `PREPARAZIONI_PRECEDENTI` ГЁ la fotografia dei testi com'era
   prima di essere riscritti, e `semina()` sostituisce `instructions` **solo se ГЁ
   ancora esattamente quella vecchia**: una preparazione riscritta a mano ГЁ un dato
-  dell'utente e non va sovrascritta. Г€ la stessa cautela dell'aggiornamento dei
-  minuti in `igiene.py`: le stime ritoccate a mano non si riallineano mai. Senza,
+  dell'utente e non va sovrascritta. E' la stessa cautela di ogni aggiornamento
+  dei testi gia' scritti: quello che c'e' non si riscrive da capo. Senza,
   chi usa l'app da prima vedrebbe i testi nuovi solo creando una
   casa nuova, e chi ha riscritto la ricetta di famiglia se la vedrebbe cancellare.
   Aggiungendo un testo nuovo a `RECIPES`, va aggiunto il testo vecchio anche a
@@ -162,20 +162,15 @@
   scelto dall'utente, non un dettaglio di stile: prima le schede erano in fondo,
   ed era sbagliato. L'intestazione era invece in cima e spingeva giГ№ le
   categorie: ora chiude la pagina (vedi `test_l_intestazione_chiude_la_home`).
-  **L'ordine delle schede ГЁ: Cucina, Appunti, Igiene, GYM, TV, FAQ**
-  (`test_l_ordine_delle_categorie_in_home` lo fissa). L'ordine ГЁ dell'utente,
-  non alfabetico. La scheda **Igiene si riconosce dalle bollicine** рџ«§, non piГ№
-  dalla scopa рџ§№: le bollicine dicono В«pulito, frescoВ», mentre la scopa dice
-  В«sto spazzandoВ» e non ГЁ l'idea che deve passare. La stessa emoji compare in
-  home, nella barra, nel menu di benvenuto e nel riepilogo В«OggiВ», cosГ¬ la
-  sezione si riconosce a colpo d'occhio ovunque (vedi
-  `test_l_icona_dell_igiene_sono_le_bollicine`).
+  **L'ordine delle schede e': Cucina, Appunti, GYM, TV, FAQ**
+  (`test_l_ordine_delle_categorie_in_home` lo fissa). L'ordine e' dell'utente,
+  non alfabetico.
   La scheda **Cucina ha un'icona sua** (`static/icons/cucina.svg`): ora ГЁ il
   **cappello da chef** (la toque, corona chiara e bordo ambra). Prima era il
   logo dell'app, poi una pentola sul fuoco col vapore, e il cappello ГЁ stato
   rimesso su richiesta dell'utente. **Il disegno ГЁ piatto e su fondo
-  trasparente**, come le emoji delle altre schede (Appunti, FAQ, TV, GYM,
-  Igiene): la prima versione aveva un riquadro di fondo colorato a tutta tela, e
+  trasparente**, come le emoji delle altre schede (Appunti, FAQ, TV, GYM):
+  la prima versione aveva un riquadro di fondo colorato a tutta tela, e
   in mezzo ai simboli piatti sembrava il logo dell'app incollato sulla scheda вЂ”
   quella era l'incoerenza. Il bordo del cappello (`#d9b877`) distingue il nuovo
   dal vecchio, cosГ¬ un ritorno alla pentola non passa inosservato
@@ -184,9 +179,9 @@
   **Le emoji non sono a colori pieni: ognuna ricalca un colore della palette.**
   Il colore di un'emoji non si cambia con `color` (non ГЁ testo): la si porta a
   silhouette e la si tinge coi filtri CSS (`grayscale`+`brightness`, `sepia`+
-  `saturate`, `hue-rotate`). Le sei tinte **restano nella palette «mare»** вЂ”
-  acqua (Cucina), verde (Igiene), sabbia (Appunti), argilla (FAQ), ardesia (TV),
-  magenta (GYM) вЂ” e la saturazione ГЁ **smorzata** (`--emoji-sat` 1.4-4.0), come
+  `saturate`, `hue-rotate`). Le cinque tinte **restano nella palette «mare»** вЂ”
+  acqua (Cucina), sabbia (Appunti), argilla (FAQ), ardesia (TV), magenta (GYM)
+  - e la saturazione e' **smorzata** (`--emoji-sat` 1.4-4.0), come
   i toni d'acqua e di terra del resto dell'app: un arcobaleno saturo (blu
   elettrico, verde neon) stona con la palette. Prima le rotazioni erano quasi
   uguali e sembravano tutte ocra; poi erano diventate tinte neon, fuori stile.

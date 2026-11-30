@@ -16,7 +16,7 @@ sorveglia.log
 segreto.bat
 windows/segreto.bat
 
-# la chiave della voce anche sul server (avvia.sh), non solo su Windows
+# la chiave del cinema (TMDB) anche sul server (avvia.sh), non solo su Windows
 segreto.sh
 
 # il file di testo semplice, in tutte le sue forme

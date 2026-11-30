@@ -5,10 +5,9 @@ della spesa — insieme alle altre aree di casa.
 
 ## Sezioni
 
-L'app si apre su una **pagina iniziale** con sette aree:
+L'app si apre su una **pagina iniziale** con cinque aree:
 
-- **🍳 Cucina** — piano pasti, ricette, dispensa, lista della spesa, profilo e comandi vocali.
-- **🧽 Igiene** — pulizie di casa e della cucina, con le scadenze da ricordare.
+- **🍳 Cucina** — piano pasti, ricette, dispensa, lista della spesa e profilo.
 - **📋 Appunti** — lavori in corso e idee, con il **Calendario** degli impegni (appuntamenti, scadenze e promemoria) e il **Magazzino** di quello che si tiene in casa (categorie, luoghi, scorte).
 - **📌 FAQ** — informazioni utili: password del Wi-Fi, indirizzi, contatti e codici.
 - **📺 TV** — intrattenimento, in cinque schede: **Intrattenimento** (i video della playlist di casa e qualche dipinto della collezione pubblica del Metropolitan Museum), **Notizie** (dal mondo, ANSA), **Quiz** (con un suggerimento di cosa fare), **Film** (le locandine dei film del momento sulle piattaforme di streaming) e **Giochi**.
@@ -17,8 +16,7 @@ L'app si apre su una **pagina iniziale** con sette aree:
 Aprendo un'area la barra mostra solo le schede di quell'area, così le voci non si
 mescolano. La TV ha le sue cinque schede in alto; il **Cinema** è la scheda
 **Film**, non una sezione a sé: è intrattenimento come gli altri e così non
-allunga la pagina iniziale. Il pulsante vocale 🎙 resta raggiungibile da ogni
-area, e in home c'è un pulsante **Parla al maggiordomo** accanto al titolo.
+allunga la pagina iniziale.
 
 La sezione **Film** mostra una locandina alla volta, da sfogliare da destra a
 sinistra (frecce, tastiera, rotellina o dito), con i **preferiti** in una vista a
@@ -28,7 +26,7 @@ di restare vuota.
 ## Case separate
 
 L'app non ha un solo insieme di dati: ogni **casa** ha il suo, con ricette,
-dispensa, piano, spesa, pulizie, FAQ, progetti, calendario e magazzino propri. Si entra
+dispensa, piano, spesa, FAQ, progetti, calendario e magazzino propri. Si entra
 scrivendo il nome della casa e la sua password; la sessione resta in un biscotto
 firmato, quindi **si scrive una volta sola** e si rimane collegati anche
 riaprendo il browser giorni dopo. Il pulsante **Esci**, in testata, riporta alla
@@ -92,7 +90,6 @@ lasciarla di comodo.
 - **Appunti e Magazzino** — lavori in corso e idee da fare, con priorità e periodo, più il magazzino di quello che si tiene in casa e non si mangia (categorie, luoghi, scorte e foto).
 - **Calendario** — gli impegni con un giorno preciso e, se serve, un'ora: appuntamenti, scadenze, ricorrenze. La griglia del mese mostra a colpo d'occhio i giorni occupati (un puntino per categoria), l'elenco del giorno dice cosa c'è, e in cima compaiono gli **avvisi**: i promemoria scattati e le cose in ritardo. Il promemoria si imposta **quanti giorni prima** (dal giorno stesso a un mese), così spostando un impegno si sposta anche l'avviso. Il pulsante **🔔 Attiva i promemoria** fa arrivare l'avviso anche **fuori dall'app**, come notifica del sistema: così un promemoria avvisa davvero, anche a pagina chiusa.
 - **TV e Cinema** — in una sezione sola, a schede: i video della playlist di casa, le notizie del giorno (ANSA, rinnovate una volta al giorno), un **quiz** che cambia domanda a ogni risposta esatta, le **locandine** dei film del momento sulle piattaforme di streaming (una alla volta, da sfogliare) e i **giochi**.
-- **Comandi vocali** — il pulsante 🎙 in basso a destra apre la dettatura da ogni area, e in home lo stesso pannello si apre dal pulsante **Parla al maggiordomo**. Si può chiedere di aggiungere qualcosa alla dispensa, alla spesa o al magazzino, dichiarare un'allergia, cercare una ricetta o **detta la ricetta nuova**: «crea la ricetta pasta al forno» apre il modulo già col nome scritto, e si completano ingredienti e preparazione. Utile proprio quando le mani sono occupate o sporche, in cucina; e quando si ordina il ripostiglio, non serve aprire Progetti per mettere via il detersivo: basta dirlo. La conferma può arrivare da una **voce neurale cloud**, uguale su ogni dispositivo, o dalla voce del sistema come ripiego.
 
 ## Promemoria del sistema
 
@@ -188,7 +185,7 @@ Due dettagli che rendono i numeri affidabili:
 
 Quando la quantità in lista non corrisponde al fabbisogno del piano — perché è stata corretta a mano — le quote vengono riscalate sul valore effettivo della voce, così i due numeri continuano a coincidere.
 
-La lista della spesa è una fotografia del piano attuale, non un registro di tutte le generazioni: rigenerarla la ricostruisce da zero, togliendo gli ingredienti delle ricette non più pianificate. Le voci aggiunte a mano (o a voce) sono di chi le ha scritte e la generazione non le tocca: se ne esiste già una aperta per un ingrediente, la generazione salta quella voce invece di duplicarla o fondersi con essa.
+La lista della spesa è una fotografia del piano attuale, non un registro di tutte le generazioni: rigenerarla la ricostruisce da zero, togliendo gli ingredienti delle ricette non più pianificate. Le voci aggiunte a mano sono di chi le ha scritte e la generazione non le tocca: se ne esiste già una aperta per un ingrediente, la generazione salta quella voce invece di duplicarla o fondersi con essa.
 
 Le categorie che deperiscono (Frutta e Verdura, Carne e Pesce, Latticini) sono segnalate con un avviso, che invita a comprarle vicino al giorno in cui servono.
 
@@ -218,138 +215,6 @@ python3 seed.py
 
 Viene usato per avere subito contenuti da selezionare nel piano pasti. Il database (`cucina.db`) non è versionato: va creato al primo avvio o popolato con `seed.py`.
 
-## Comandi vocali
-
-Il pulsante 🎙 in basso a destra apre la dettatura e resta raggiungibile da ogni scheda. Il browser **registra** l'audio e lo manda al server, che lo trascrive (con la stessa chiave Azure della voce); senza chiave si ripiega sulla **Web Speech API** del browser. Il motivo è che la Web Speech API manda l'audio ai server di Google, e in molte case quel traffico è bloccato: il microfono resterebbe muto senza rimedio. Trascrivendo sul server, la casa non dipende da quella strada. Al server arriva l'audio della frase, e la trascrizione non viene conservata.
-
-Con l'ascolto continuo si dice **«Hey GG»** (o «maggiordomo») e poi il comando, anche a pannello chiuso: l'app risponde «Sì.» e resta in ascolto per la frase successiva. Il riconoscimento dei nomi propri non è perfetto, quindi sono accettate anche le forme storpiate che il trascrittore produce davvero.
-
-La comprensione della frase sta invece in `voice.py`, non nel browser, così è verificabile con i test. `POST /api/voice` restituisce l'intento riconosciuto e lo esegue:
-
-| Cosa si può dire | Intento | Effetto |
-| --- | --- | --- |
-| «aggiungi due chili di farina in dispensa» | `pantry_add` | aggiunge in dispensa |
-| «metti mezzo litro di latte nella spesa» | `shopping_add` | aggiunge alla lista |
-| «aggiungi il sapone al magazzino» | `storage_add` | aggiunge al magazzino |
-| «metti il detersivo in cantina» | `storage_add` | aggiunge al magazzino, in cantina |
-| «sono allergico al nichel» | `term_add` | aggiunge alle restrizioni del profilo |
-| «cerca la carbonara» | `recipe_search` | filtra le ricette |
-| «crea la ricetta pasta al forno» | `recipe_add` | apre il modulo della ricetta col nome già scritto |
-
-`recipe_add` è l'unico comando che non scrive niente da solo: apre il modulo con il nome già dentro e lascia a te ingredienti e preparazione. Una ricetta creata a voce senza ingredienti sarebbe una scheda vuota da ripulire, quindi la voce si prende la parte noiosa — aprire la scheda giusta e scrivere il nome — e ti mette davanti al punto in cui aggiungere il resto. Perché il comando scatti servono sia la parola «ricetta» sia un verbo di novità («crea», «nuova», «salva», «prepara»): «aggiungi» da solo resta una spesa, «ricetta» da sola resta una ricerca. Una destinazione esplicita vince sempre, quindi «aggiungi la ricetta nel carrello» parla del carrello e non crea nulla.
-
-Senza indicazioni la destinazione predefinita è la lista della spesa, perché è la scelta più frequente e la meno rischiosa: una voce di troppo in lista si cancella con un tocco, una giacenza sbagliata in dispensa falsa i calcoli.
-
-### Dispensa, spesa e magazzino non si confondono
-
-La dispensa è quello che si mangia, il magazzino quello che non si mangia. Sono due elenchi separati nel database e restano separati anche a voce. Il magazzino si riconosce in tre modi, dal più sicuro al più debole:
-
-1. la parola stessa — «al magazzino», «alle scorte», «fra le provviste»;
-2. il luogo — «in garage», «in cantina», «in soffitta». Il luogo non è una destinazione esplicita: «in cucina» è anche il posto della dispensa, quindi vale solo quando la frase non dice già dove va la cosa;
-3. la parola dice che è un oggetto di magazzino — «il sapone», «il detersivo», «le viti». È l'indizio più debole e vale solo in mancanza di altro.
-
-L'ordine conta. «Aggiungi il sapone in dispensa» resta dispensa, perché la destinazione esplicita vince sulla parola dell'oggetto; «aggiungi il sapone» senza altro finisce in magazzino, perché il sapone in cucina non serve a una ricetta. Verbi come «comprare» non spostano la destinazione: la frase dice cosa fare, non dove metterlo.
-
-Per il magazzino l'app prova anche a indovinare **categoria** e **luogo**, che restano comunque correggibili a mano: dal nome deduce «Pulizia casa» per il detersivo, «Igiene personale» per il sapone, «Ferramenta» per le viti. Se non capisce, il luogo resta il predefinito e la categoria «Altro», che è esattamente quello che si sarebbe scelto a mano.
-
-Le parole del magazzino sono in `_LUOGO_TOKENS` e `_MAGAZZINO_PAROLE`, le categorie in `_categoria_deducibile`.
-
-Il parser riconosce quantità in cifre e a parole, anche composte (`venticinque`, `duecento`), le frazioni (`mezzo`, `un quarto`, `un chilo e mezzo`) e le unità comuni. Gli **etti** vengono convertiti subito in grammi, così in dispensa le quantità restano confrontabili. Articoli, preposizioni e verbi di comando vengono tolti dal nome, ma solo ai bordi: all'interno restano, altrimenti `passata di pomodoro` diventerebbe `passata pomodoro`. Le unità sono elencate in `_UNIT_TOKENS`, le parole di comando in `_COMMAND_VERBS`.
-
-Una frase senza verbo di comando, senza destinazione e senza quantità è considerata rumore di fondo e non scrive nulla: durante la cottura il microfono sente anche conversazioni e rumori, e una lista piena di voci inventate è peggio di un comando non capito. Il pannello mostra sempre la frase sentita e chiede conferma; c'è anche un campo per scrivere o correggere il comando a mano, così la funzione resta utilizzabile dove il riconoscimento vocale non c'è.
-
-### La voce che risponde
-
-La conferma a voce usa la sintesi del sistema operativo. Il timbro è una
-*preferenza*, non un nome fisso: la voce concreta cambia fra Windows, macOS,
-Android e Chrome, quindi l'app cerca la voce italiana più vicina e la usa. La
-ricerca è per genere e lingua, con una lista di nomi noti in ordine di
-preferenza (`alice`, `elsa`, `paola`… per il timbro femminile) e, se nessuna voce
-italiana esiste, si ripiega su quella predefinita invece di restare muta. Le
-voci **naturali** (neurali), quando il sistema le espone, sono preferite da sole.
-
-I valori di velocità e tonalità restano **vicini a 1**: le voci di sistema sono
-sintetiche, e allontanarsi dalla loro intonazione naturale le rende artificiali
-invece che espressive. Il carattere di un timbro si distingue per il registro
-(più acuto o più grave), non per la velocità.
-
-Non c'è più un pannello per cambiare il timbro: le preferenze restano memorizzate
-nel dispositivo e il codice le legge con i valori predefiniti. La strada per una
-voce migliore è la **voce neurale cloud**, che non dipende da cosa ha installato
-il dispositivo.
-
-### Voce neurale cloud (consigliata)
-
-La voce del browser ha un tetto: dipende da quello che il sistema ha installato, e su Windows le voci migliori non sono visibili a Chrome e Firefox. La voce neurale **non dipende dal dispositivo**: arriva da un servizio cloud, suona uguale sul telefono, sul tablet e sul computer, ed è la differenza fra una voce che sembra una persona e una che sembra un sintetizzatore.
-
-Usa **Azure Speech** di Microsoft, con le voci ufficiali italiane (`it-IT-IsabellaNeural`, `it-IT-ElsaNeural`, `it-IT-DiegoNeural`…) e anche le versioni **multilingua** e **HD**, le più naturali.
-
-#### Attivarla
-
-Serve una risorsa Azure Speech (il piano gratuito basta per provarla). La chiave si configura **prima di avviare l'app**, e non dall'interfaccia: un campo chiave nella pagina significherebbe che l'app può scrivere il segreto, e chi apre la pagina potrebbe cambiarlo.
-
-Due variabili d'ambiente, prima di avviare:
-
-```bash
-export AZURE_SPEECH_KEY="la-tua-chiave"
-export AZURE_SPEECH_REGION="westeurope"     # l'area della risorsa
-./avvia.sh
-```
-
-Oppure, per non riesportarle a ogni avvio, in un file di testo `segreto.txt` accanto a `app.py` (escluso da git; il modello è in `segreto.esempio.txt`):
-
-```
-chiave: la-tua-chiave
-area: westeurope
-```
-
-Il file può anche essere chiamato solo `segreto`, senza estensione, e le due righe possono essere scritte in modo ancora più semplice: se una riga è una parola minuscola è l'area, altrimenti è la chiave. Senza `export` e senza virgolette da mettere al posto giusto, la forma sbagliata — la causa più comune di «la chiave c'è ma la voce resta meccanica» — non è più possibile. L'app legge il file da sola quando l'ambiente non ha già la chiave.
-
-Se hai già un `segreto.sh` o un `segreto.bat`, funzionano ancora.
-
-Con la chiave presente il pannello vocale mostra il blocco **Voce neurale**, e la conferma arriva da lì. All'avvio lo script lo dice, così non si cerca nell'app un problema che sta in una variabile non passata:
-
-```
-Server attivo su http://127.0.0.1:12000/ (pid 3380)
-  voce neurale Azure attiva (area: westeurope)
-```
-
-Senza, resta la voce del sistema come prima: **non c'è niente da configurare per continuare a usare l'app**.
-
-Se la chiave c'è ma è sbagliata, o l'area non è quella della risorsa, l'app **ripiega in silenzio** sulla voce del browser: un comando a voce resta riuscito anche quando la voce non riesce a parlare.
-
-#### La chiave resta sul server
-
-La chiave **non arriva mai al browser**. Il client chiede l'audio a `/api/voce/parla`, il server parla con Azure e restituisce solo l'MP3. È il motivo per cui la rotta sta sul server invece di chiamare Azure dal client: una chiave nel browser la legge chiunque apra gli strumenti di sviluppo, e da lì chiunque può consumare il credito. Di conseguenza le due rotte vocali **richiedono l'accesso**: senza password rispondono 401 e non consumano nulla.
-
-La chiave **non si scrive dall'app**: entra solo dall'ambiente o da `segreto.txt`, prima dell'avvio. Non esiste una rotta che la salvi, e nella pagina non c'è nessun campo che la chieda. Così l'app non può mai riscrivere il proprio segreto, e la chiave non passa da una richiesta HTTP.
-
-#### Costo e consumo
-
-Azure fattura i caratteri sintetizzati. Una conferma è una frase breve, quindi il consumo è minimo, ma vale la pena sapere cosa fa l'app per contenerlo:
-
-- le frasi **già sentite** non si richiedono di nuovo: le conferme sono ripetitive ("Fatto.", "Riprova.") ed è quello che si sente più spesso;
-- c'è un **limite di 600 caratteri** per richiesta;
-- l'audio non viene salvato sul server.
-
-Il piano gratuito **F0** include **500.000 caratteri al mese senza scadenza** (circa 10 ore di parlato), con un tetto di 20 richieste ogni 60 secondi. Una giornata di comandi domestici sono poche decine di frasi brevi al giorno: la quota gratuita non si esaurisce. Oltre, il costo è di circa 16 dollari per milione di caratteri, cioè irrilevante per questo uso.
-
-Servono una sottoscrizione Azure (anche gratuita) e una risorsa **Speech**. Dal portale si prendono due valori: la **chiave** (in *Keys and Endpoint*) e l'**area** della risorsa. Il piano gratuito si sceglie come livello **F0**; il livello a pagamento **S0** non è necessario.
-
-#### Se non c'è connessione
-
-Si sente la voce del sistema, senza messaggi d'errore. Le due voci convivono: la neurale è la preferita, quella del browser è la rete di sicurezza.
-
-Un limite da conoscere: **su iPhone la primissima riproduzione può non partire** finché non si tocca la pagina, perché iOS blocca l'audio finché l'utente non ha interagito. In quel caso si sente la voce del sistema, e dal secondo comando in poi funziona.
-
-Le conferme vengono pronunciate **una frase per volta**, non in un'unica fila: la sintesi di sistema applica una sola curva di intonazione a un testo lungo, ed è il motivo per cui «In dispensa: farina 2 kg» suonava piatto. Spezzando il testo la voce chiude l'intonazione a ogni frase, e l'ultima scende appena di tono e rallenta, come fa la voce umana a fine discorso. Il messaggio di conferma è anche scritto in modo da reggere l'ascolto: comincia con «Fatto» e finisce con un punto.
-
-### Il suono all'apertura
-
-Il jingle breve, due note in salita, è sintetizzato al volo con la **Web Audio API**: non c'è nessun file audio da scaricare e la pagina resta usabile anche senza rete.
-
-> **Perché non suona da solo all'apertura** — i browser bloccano l'audio finché l'utente non tocca la pagina. Non è una scelta dell'app: è una protezione loro contro i suoni automatici. Il jingle parte quindi in un modo che aggira il problema senza violarlo: se il contesto audio è già attivo suona subito, altrimenti scatta **al primo tocco o tasto** — la prima occasione in cui il browser lo permette. Suona una volta sola per visita e la preferenza di disattivarlo viene ricordata.
-
 ## Test
 
 ```bash
@@ -357,7 +222,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-Settecentosessantaquattro test coprono conversione, normalizzazione, fusione di unità compatibili nella lista della spesa, scala delle porzioni, riconoscimento degli allergeni (incluse le eccezioni e le forme di pasta del ricettario), filtro delle ricette, giacenza in dispensa nella lista, ripartizione della spesa per giorno (incluso il caso della dispensa che copre i giorni più vicini), condivisione della spesa (oggi, un giorno, un intervallo, voci spuntate escluse, testo e scheda grafica col logo), dettaglio di una ricetta con la sua preparazione, gestione della foto (validazione del nome file inclusa), ricette preferite (persistenza, cascata all'eliminazione della ricetta, salvataggi parziali), coerenza del ricettario di partenza, migrazione delle colonne `fav_prompted` e `meals_per_day` su un database esistente i comandi vocali (quantità a parole e in cifre, etti, frazioni, numeri composti, pulizia del nome, allergie dette a voce, ricerca, rumore di fondo ignorato, distinzione fra dispensa, spesa e magazzino con categoria e luogo dedotti, esecuzione reale degli intenti via `/api/voice`) la scelta dei pasti al giorno (numero valido, effetto sui pasti ammessi, pasti tolti che non pesano più sulla spesa) e le case separate (401 senza accesso, separazione reale fra due case su ricette e dispensa, ricettario di partenza nella casa nuova, password verificata e non salvata in chiaro, nomi duplicati rifiutati, slug a prova di traversal, sessione di una casa eliminata che riporta all'accesso). La voce neurale cloud ha i suoi: costruzione dell'SSML con escape del testo, limiti dei valori prosodici, rifiuto di una voce inventata prima della chiamata di rete, 503 quando non è configurata, 400 su richiesta sbagliata, e il controllo che la chiave non compaia mai nella risposta. La copia dei dati ha i suoi: l'archivio contiene il database della casa collegata e da esso si ricostruisce un database vero, richiede l'accesso, e non contiene ne' il registro delle case ne' altre case. I percorsi dei dati hanno il loro: `MAGGIORDOMO_DATA` sposta registro, case e database storico insieme. Il calendario ha i suoi: griglia del mese con settimane intere, giorni di distanza e segno (come le pulizie), promemoria che scatta da N giorni prima e non per una cosa già passata, ritardo che resta finché non si chiude, categoria sconosciuta che ricade sulla predefinita, limiti del promemoria, ora tollerante, `done` che non cancella il resto, e la tabella `appointments` che arriva anche a un database vecchio. I promemoria del sistema hanno i loro: `controllaPromemoria` eseguita con node avvisa una volta sola al giorno, e senza permesso non parte nessuna notifica. Il quiz ha i suoi: domanda nuova quando si indovina (e niente domanda nuova quando si sbaglia), la domanda indovinata che esce, il quiz che resta lungo uguale, e la copia che non si svuota se la rete manca. Le intestazioni di sicurezza hanno i loro: presenti su ogni risposta, la CSP non contiene `'unsafe-inline'` per gli script, e gli script inline portano un nonce diverso a ogni pagina.
+I test coprono conversione e normalizzazione delle unità, scala delle porzioni, riconoscimento degli allergeni, filtro delle ricette, giacenza in dispensa nella lista, ripartizione della spesa per giorno, condivisione della spesa, preparazione e foto delle ricette, preferite, coerenza del ricettario di partenza, migrazioni delle colonne, pasti al giorno, case separate (401 senza accesso, separazione reale fra due case, password non in chiaro, slug a prova di traversal), copia dei dati e percorsi con `MAGGIORDOMO_DATA`, calendario e promemoria, quiz, giochi, intestazioni di sicurezza e CSP, schede della home e contrasto dei colori nei due temi. Alcuni eseguono il codice vero con node (le funzioni di `app.js`, il service worker) invece di cercare stringhe nel file: un test sulle stringhe non si accorge di una funzione che fa la cosa sbagliata.
 
 
 ## Interfaccia
@@ -413,14 +278,6 @@ Lo script prepara l'ambiente e avvia il server, verificando che risponda davvero
 ```
 
 La porta è 12000 per impostazione predefinita; `PORT=8000 ./avvia.sh` ne usa un'altra.
-
-La voce neurale cloud si attiva con due variabili d'ambiente, **prima** di avviare, perché il server le legge all'avvio:
-
-```bash
-AZURE_SPEECH_KEY="la-tua-chiave" AZURE_SPEECH_REGION="westeurope" ./avvia.sh
-```
-
-Senza, l'app usa la voce del sistema come prima.
 
 Avviare a mano resta possibile:
 
@@ -487,13 +344,10 @@ semplice, e non tocca il router: `tailscale funnel --bg 12000` dà un indirizzo
 posto di quello di chi bussa, e il freno ai tentativi di accesso conta tutti
 insieme (chi sbaglia la password farebbe aspettare anche gli altri).
 
-Il microfono dal telefono richiede HTTPS: con il tunnel c'è, quindi funziona
-anche da fuori casa.
 
+Ogni dispositivo ha la sua sessione: ci si collega una volta con nome e password della casa e si resta collegati, anche riaprendo il browser giorni dopo. **I dati sono gli stessi su tutti i dispositivi** (stanno nel database della casa, non nel browser); restano locali al dispositivo solo le preferenze di aspetto, come il tema scuro.
 
-Ogni dispositivo ha la sua sessione: ci si collega una volta con nome e password della casa e si resta collegati, anche riaprendo il browser giorni dopo. **I dati sono gli stessi su tutti i dispositivi** (stanno nel database della casa, non nel browser), mentre le preferenze di voce restano locali al dispositivo: sul telefono si può volere una voce diversa che sul computer. La voce neurale cloud è l'unica che suona identica su tutti.
-
-Per una casa con più dispositivi in modo stabile conviene una **macchina sempre accesa** (un mini-PC, un NAS, un Raspberry Pi) con un servizio di sistema che avvia il server al boot: è la stessa stanza di prima, e con la voce cloud l'esperienza è la stessa dal telefono, dal tablet e dal computer.
+Per una casa con più dispositivi in modo stabile conviene una **macchina sempre accesa** (un mini-PC, un NAS, un Raspberry Pi) con un servizio di sistema che avvia il server al boot.
 
 ## API
 
@@ -521,9 +375,6 @@ Per una casa con più dispositivi in modo stabile conviene una **macchina sempre
 | POST | `/api/shopping/clear-checked` | Rimuove le voci spuntate |
 | POST | `/api/shopping/generate` | Genera la lista da un intervallo `{start, end}` |
 | GET | `/api/shopping/condividi` | Dati della scheda condivisibile (`?giorno=aaaa-mm-gg` oppure `?dal=…&al=…`, più `nota`); senza parametri è la spesa di oggi |
-| POST | `/api/voice` | Interpreta un comando dettato `{text}` (`voice.py`) e lo esegue: `pantry_add`, `shopping_add`, `term_add`, `recipe_search`. Risponde 422 se la frase non è un comando |
-| GET | `/api/voce/config` | Se la voce neurale cloud è attiva e quali voci offre. Non espone la chiave. Richiede l'accesso |
-| POST | `/api/voce/parla` | Restituisce l'audio MP3 di `{text, voice, rate, pitch}` dalla voce neurale. 503 se non configurata, 400 su voce o testo non validi. Richiede l'accesso |
 | GET/POST | `/api/projects` | Appunti: elenco (aperti prima, per priorità) / creazione |
 | GET/PUT/DELETE | `/api/projects/<id>` | Dettaglio, modifica (anche solo `done`), eliminazione |
 | GET/POST | `/api/appointments` | Impegni del mese corrente (`?mese=YYYY-MM`) o di un giorno (`?giorno=YYYY-MM-DD`); la risposta include la griglia del mese e `prossimi` (promemoria scattati e cose in ritardo) |
@@ -555,8 +406,6 @@ Tutte le API tranne quelle di accesso richiedono una sessione e rispondono **401
 app.py              # backend Flask + API REST + logica di generazione
 houses.py           # case separate: registro, password, un database per casa
 units.py            # conversione e normalizzazione delle unità di misura
-voice.py            # comprensione dei comandi vocali
-voce_cloud.py       # sintesi vocale neurale (Azure), con la chiave sul server
 allergens.py        # riconoscimento di allergeni e intolleranze
 seed.py             # ricettario di partenza
 magazzino.py        # magazzino: cose di casa che non si mangiano
@@ -565,7 +414,6 @@ tv.py               # sezione TV: video della playlist, notizie, quiz, GYM e gio
 cinema.py           # sezione Cinema (scheda Film): locandine dei film del momento (TMDB) e preferiti
 dispensa.py         # suggerimenti dalla dispensa (cosa si può cucinare con quello che c'è)
 copie.py            # copie automatiche giornaliere dei dati
-comprensione.py     # comprensione facoltativa dei comandi con un modello
 schema.sql          # schema SQLite
 test_comuni.py      # fixture e helper condivisi; i test sono test_*.py, uno per modulo
 avvia.sh            # avvio dell'app (dipendenze, seed, server)
