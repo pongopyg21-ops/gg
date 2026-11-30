@@ -101,10 +101,19 @@ MAX_FEED = 12
 # il rimando alla fonte.
 MAX_SOMMARIO = 180
 
-# Una volta al giorno, come chiesto. Non a mezzanotte: a distanza dall'ultimo
-# scaricamento, cosi' un server acceso solo di pomeriggio non salta mai il giro.
+# Le notizie si rinnovano **una volta al giorno**, e il giorno e' quello di
+# calendario: la copia vale finche' non e' passata la mezzanotte. Con la sola
+# distanza di 24 ore il rinnovo cadeva all'ora dello scaricamento precedente
+# (le 18:40, per dire), quindi chi apriva l'app la mattina trovava le notizie
+# di ieri per tutta la giornata, e sembrava che non si aggiornassero mai.
+# `ORE_NOTIZIE` resta come tetto: se l'orologio fa i capricci, una copia non
+# resta buona piu' di un giorno.
 ORE_NOTIZIE = 24
 ORE_VIDEO = 24
+
+# Oltre questo scarto l'orologio e' stato spostato a mano: una copia con la
+# data nel futuro non e' fresca, e' solo scritta male.
+TOLLERANZA_OROLOGIO = 300
 
 TIMEOUT = 10.0
 
@@ -1044,8 +1053,41 @@ def _scrivi(db, chiave, dati):
     db.commit()
 
 
-def _fresco(quando: float, ore: float) -> bool:
-    return quando > 0 and (time.time() - quando) < ore * 3600
+def _giorno(quando: float):
+    """Il giorno di calendario di un istante, nell'ora locale del server."""
+    return time.localtime(quando)[:3]
+
+
+def _fresco(quando: float, ore: float, ogni_giorno: bool = False) -> bool:
+    """La copia vale se non ha ancora `ore` ore e, se `ogni_giorno`, se e' di oggi.
+
+    Due trappole, entrambe gia' costate un giro di prove:
+
+    - **`ogni_giorno`**: con la sola distanza di 24 ore il rinnovo cade all'ora
+      in cui si e' scaricato la volta prima, non a mezzanotte. Chi apre l'app la
+      mattina trova cosi' le notizie di ieri, e sembra che non si aggiornino.
+    - **Un istante nel futuro** non e' una copia fresca: e' un orologio che e'
+      stato spostato indietro, o che era avanti quando si e' scritta la copia.
+      Senza il controllo `adesso - quando` e' negativo, quindi minore di ogni
+      soglia, e la sezione resterebbe ferma finche' l'orologio non la raggiunge.
+    """
+    adesso = time.time()
+    if quando <= 0:
+        return False
+    if quando > adesso + TOLLERANZA_OROLOGIO:
+        return False
+    if adesso - quando >= ore * 3600:
+        return False
+    if ogni_giorno and _giorno(quando) != _giorno(adesso):
+        return False
+    return True
+
+
+def notizie_fresche(quando: float) -> bool:
+    """La regola delle notizie in un posto solo: la usano il giro orario, la
+    richiesta della home e il pulsante «Aggiorna». Due copie della stessa regola
+    divergono, e allora una delle due mentirebbe."""
+    return _fresco(quando, ORE_NOTIZIE, ogni_giorno=True)
 
 
 # Un lucchetto per chiave: il giro di avvio, la richiesta della pagina e il
@@ -1063,7 +1105,7 @@ def _lucchetto(chiave):
         return _lucchetti[chiave]
 
 
-def _aggiorna(db, chiave, ore, scarica, forse=True):
+def _aggiorna(db, chiave, ore, scarica, forse=True, ogni_giorno=False):
     """Tiene la cache buona: scarica solo se serve, e mai a costo di svuotarla.
 
     `forse=True` (il comportamento normale) salta lo scaricamento quando la
@@ -1073,7 +1115,7 @@ def _aggiorna(db, chiave, ore, scarica, forse=True):
     """
     with _lucchetto(chiave):
         dati, quando = _leggi(db, chiave)
-        if forse and _fresco(quando, ore):
+        if forse and _fresco(quando, ore, ogni_giorno=ogni_giorno):
             return False
         try:
             nuovi = scarica(db)
@@ -1097,7 +1139,8 @@ def aggiorna_gym(db, forse=True) -> bool:
 
 
 def aggiorna_notizie(db, forse=True) -> bool:
-    return _aggiorna(db, "notizie", ORE_NOTIZIE, notizie_dal_feed, forse=forse)
+    return _aggiorna(db, "notizie", ORE_NOTIZIE, notizie_dal_feed, forse=forse,
+                     ogni_giorno=True)
 
 
 def aggiorna_quiz(db, forse=True) -> bool:

@@ -164,6 +164,20 @@ rinnovano **una volta al giorno**; i video una volta al giorno anche loro. Si
 mostra titolo, sommario breve e rimando alla fonte, non l'articolo: il testo è di
 chi lo scrive.
 
+**"Una volta al giorno" vuol dire il giorno di calendario, non 24 ore.** La prima
+versione misurava solo la distanza dall'ultimo scaricamento, e il rinnovo cadeva
+all'ora in cui si era scaricato la volta prima: chi apriva l'app la mattina
+trovava le notizie di ieri per tutta la giornata, e sembrava che non si
+aggiornassero mai. Ora la copia vale finché non passa la mezzanotte
+(`notizie_fresche()`, con `ogni_giorno=True`), e la regola sta in un posto solo:
+la usano il giro orario, la home (`/api/notizie`) e il pulsante «Aggiorna».
+
+**Una copia con la data nel futuro non è fresca.** Se l'orologio della macchina
+viene spostato indietro — o era avanti quando si è scritta la copia — `adesso -
+quando` è negativo, quindi minore di ogni soglia: la sezione resterebbe ferma
+finché l'orologio non la raggiunge, senza nessun errore nel log. `_fresco()`
+tratta come vecchia una copia più avanti di `TOLLERANZA_OROLOGIO`.
+
 Gli **argomenti** delle notizie si scelgono dal Profilo (e dall'onboarding) e
 stanno in `profile.news_topics`, come testo separato da virgole. `feed_urls(db)`
 li legge e restringe i feed alle sezioni scelte: nessun argomento vuol dire

@@ -982,7 +982,7 @@ def _aggiorna_tv_in_sottofondo(db):
     _, quiz_quando = tv._leggi(db, "quiz")
     _, arte_quando = tv._leggi(db, "arte")
     _, sugg_quando = tv._leggi(db, "suggerimento")
-    if (tv._fresco(quando, tv.ORE_NOTIZIE) and tv._fresco(video_quando, tv.ORE_VIDEO)
+    if (tv.notizie_fresche(quando) and tv._fresco(video_quando, tv.ORE_VIDEO)
             and tv._fresco(gym_quando, tv.ORE_VIDEO)
             and tv._fresco(quiz_quando, tv.ORE_EXTRA)
             and tv._fresco(arte_quando, tv.ORE_ARTE)
@@ -1011,7 +1011,7 @@ def _aggiorna_notizie_in_sottofondo(db):
     connessione sua, perche' quella di Flask vive quanto la richiesta.
     """
     _, quando = tv._leggi(db, "notizie")
-    if tv._fresco(quando, tv.ORE_NOTIZIE):
+    if tv.notizie_fresche(quando):
         return
     percorso = db.execute("PRAGMA database_list").fetchone()[2]
 

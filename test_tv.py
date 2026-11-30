@@ -1197,3 +1197,55 @@ def test_il_database_vecchio_riceve_la_tabella_della_cache(client):
     tabelle = {r["name"] for r in db.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert "tv_cache" in tabelle
+
+
+def test_le_notizie_si_rinnovano_quando_cambia_il_giorno(client, monkeypatch):
+    """Il rinnovo e' quotidiano nel senso del calendario, non "dopo 24 ore".
+
+    Con la sola distanza di 24 ore il rinnovo cade all'ora in cui si e' scaricato
+    la volta prima: chi apre l'app la mattina trova le notizie di ieri, e sembra
+    che non si aggiornino mai. E' il difetto visto dall'utente.
+    """
+    db = app_module.get_db()
+    finta_tv(monkeypatch, {tv.feed_urls()[0]: FEED_NOTIZIE})
+    assert tv.aggiorna_notizie(db, forse=False) is True
+
+    # la copia e' di ieri sera alle 18:40: sono passate poche ore, ma il giorno
+    # e' un altro. Con la regola vecchia (solo le 24 ore) questa copia sarebbe
+    # sembrata buona per tutta la mattinata.
+    ieri = time.time() - 15 * 3600
+    ieri = ieri - (ieri % 86400) + 18 * 3600 + 40 * 60
+    db.execute("UPDATE tv_cache SET aggiornato = ? WHERE chiave = 'notizie'", (ieri,))
+    db.commit()
+    assert not tv.notizie_fresche(ieri), "una copia di ieri non e' di oggi"
+    assert tv.aggiorna_notizie(db, forse=True) is True, "il giorno nuovo si scarica"
+
+def test_una_copia_del_futuro_non_e_fresca(client, monkeypatch):
+    """Un orologio spostato indietro lascerebbe la copia "del futuro", quindi
+    sempre fresca, e la sezione non si aggiornerebbe piu' finche' l'orologio non
+    la raggiunge. E' un guasto silenzioso: nessun errore, solo notizie ferme."""
+    db = app_module.get_db()
+    finta_tv(monkeypatch, {tv.feed_urls()[0]: FEED_NOTIZIE})
+    assert tv.aggiorna_notizie(db, forse=False) is True
+
+    domani = time.time() + 6 * 3600
+    db.execute("UPDATE tv_cache SET aggiornato = ? WHERE chiave = 'notizie'", (domani,))
+    db.commit()
+    assert tv.notizie_fresche(domani) is False
+    assert tv.aggiorna_notizie(db, forse=True) is True, "si riprende la copia"
+
+def test_la_home_riprova_le_notizie_anche_se_sono_di_ieri(client, monkeypatch):
+    """La home chiede `/api/notizie` a ogni apertura: se la copia e' di ieri deve
+    rimetterla in moto, non aspettare il giro orario."""
+    db = app_module.get_db()
+    finta_tv(monkeypatch, {tv.feed_urls()[0]: FEED_NOTIZIE})
+    assert tv.aggiorna_notizie(db, forse=False) is True
+    ieri = time.time() - 20 * 3600
+    db.execute("UPDATE tv_cache SET aggiornato = ? WHERE chiave = 'notizie'", (ieri,))
+    db.commit()
+
+    partiti = {"n": 0}
+    monkeypatch.setattr(app_module, "_aggiorna_notizie_in_sottofondo",
+                        lambda _db: partiti.__setitem__("n", partiti["n"] + 1))
+    assert client.get("/api/notizie").status_code == 200
+    assert partiti["n"] == 1, "la copia vecchia fa ripartire lo scaricamento"
